@@ -1,0 +1,754 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Road to Manchester</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: dark control-room dashboard. KPI tiles on top, session cards, two charts side by side, then tables.
+   Colour: ink green-black ground, one lime accent, teal for data, olive for ordinary weeks. */
+:root {
+  --bg: #0c0e0d; --panel: #141816; --line: #252b27; --fg: #f2f5f0; --muted: #8b958d;
+  --accent: #c3f04a; --accent-ink: #0c0e0d; --teal: #22b8cf; --olive: #6f8f35; --bad: #ff6b6b;
+  --chip-ok: rgba(195,240,74,.16); --chip-bad: rgba(255,107,107,.16); --ok-text: #c3f04a;
+  --font-ui: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) {
+  --bg: #f4f6f0; --panel: #ffffff; --line: #dfe4d8; --fg: #141914; --muted: #5f695f;
+  --accent: #b6e53a; --teal: #0b8aa1; --olive: #7b9a3a; --bad: #c62f2f;
+  --chip-ok: rgba(94,130,10,.14); --chip-bad: rgba(198,47,47,.12); --ok-text: #4d6d00; color-scheme: light; } }
+:root[data-theme="light"] {
+  --bg: #f4f6f0; --panel: #ffffff; --line: #dfe4d8; --fg: #141914; --muted: #5f695f;
+  --accent: #b6e53a; --teal: #0b8aa1; --olive: #7b9a3a; --bad: #c62f2f;
+  --chip-ok: rgba(94,130,10,.14); --chip-bad: rgba(198,47,47,.12); --ok-text: #4d6d00; color-scheme: light; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font-ui); font-size: 14px; }
+.wrap { max-width: 1240px; margin: 0 auto; padding-block: 24px 48px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.wrap * { box-sizing: border-box; }
+h1 { font-size: clamp(30px, 6vw, 40px); font-weight: 700; letter-spacing: -.02em; margin: 6px 0 4px; line-height: 1.1; text-wrap: balance; }
+h2 { font-size: 18px; font-weight: 600; margin: 0 0 2px; }
+p { margin: 0; }
+.eyebrow { color: var(--ok-text); font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.eyebrow::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); margin-right: 8px; vertical-align: 1px; }
+.muted { color: var(--muted); font-size: 13px; }
+.sub { color: var(--muted); font-size: 14px; }
+.note { margin-top: 14px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--muted); }
+.pills { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+.pill { padding: 3px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+section { margin-top: 28px; }
+.row { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.kpis { display: grid; gap: 14px; margin-top: 22px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.card, .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+.kpi { display: flex; flex-direction: column; gap: 10px; min-height: 150px; }
+.kl { display: flex; justify-content: space-between; align-items: center; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; }
+.kl svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.kv { font-family: var(--font-num); font-size: clamp(30px, 5vw, 38px); font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.kv small { font-family: var(--font-ui); font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-left: 3px; }
+.kf { font-size: 12px; color: var(--muted); }
+.kpi.hot { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.kpi.hot .kl, .kpi.hot .kv small, .kpi.hot .kf { color: var(--accent-ink); opacity: .8; }
+.chip { display: inline-block; font-family: var(--font-num); font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; margin-right: 6px; }
+.chip.ok { background: var(--chip-ok); color: var(--ok-text); }
+.chip.bad { background: var(--chip-bad); color: var(--bad); }
+.bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.bar > i { display: block; height: 100%; background: var(--accent); }
+table { border-collapse: collapse; width: 100%; font-size: 13px; }
+th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; white-space: nowrap; }
+tbody tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+tr.cur td { background: var(--chip-ok); font-weight: 600; }
+th button { all: unset; cursor: pointer; font-weight: 600; }
+th button:focus-visible, .btn:focus-visible, .sess:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.scroll { overflow-x: auto; }
+.cards { display: grid; gap: 12px; margin-top: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+.sess { all: unset; box-sizing: border-box; cursor: pointer; display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+.sess.done { border-color: var(--accent); }
+.sess .top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.sess .type { font-size: 11px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); font-weight: 600; }
+.sess .tick { font-weight: 700; color: var(--ok-text); }
+.sess .nm { font-weight: 600; margin-bottom: 2px; }
+.detail { margin-top: 14px; }
+.cardhead { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; }
+.btn { font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg); }
+.more { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 14px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+input[type=search], select { font: inherit; font-size: 13px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); min-width: 0; }
+input[type=search] { flex: 1 1 180px; }
+.chart { position: relative; min-height: 200px; }
+.chart svg { display: block; max-width: 100%; }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); color: var(--fg); border-radius: 8px; padding: 4px 8px; font-size: 12px; white-space: nowrap; z-index: 2; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+.sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+.big { font-family: var(--font-num); font-size: 32px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.head { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: flex-end; }
+.dp { position: relative; }
+.dp-btn { display: inline-flex; align-items: center; gap: 8px; }
+.dp-btn svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dp-btn[aria-expanded="true"] { border-color: var(--accent); }
+.dp-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.45); width: max-content; max-width: calc(100vw - 32px); overflow: hidden; }
+.dp-pop[hidden] { display: none; }
+.dp-presets { display: flex; flex-direction: column; gap: 2px; padding: 14px 10px; border-right: 1px solid var(--line); min-width: 150px; }
+.dp-h { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 0 10px 8px; }
+.dp-presets button { all: unset; box-sizing: border-box; cursor: pointer; padding: 8px 10px; border-radius: 8px; font-size: 13px; color: var(--fg); }
+.dp-presets button:hover, .dp-presets button.on { background: var(--line); }
+.dp-main { display: flex; flex-direction: column; min-width: 0; }
+.dp-cal { padding: 14px 16px 8px; }
+.dp-months { display: flex; gap: 28px; }
+.dp-month { width: 252px; }
+.dp-mh { position: relative; display: flex; align-items: center; justify-content: center; height: 32px; margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+.dp-nav { all: unset; box-sizing: border-box; cursor: pointer; position: absolute; top: 4px; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 6px; color: var(--fg); font-size: 18px; line-height: 1; }
+.dp-nav:hover { background: var(--line); }
+.dp-nav.prev { left: 0; }
+.dp-nav.next { right: 0; }
+.dp-grid { display: grid; grid-template-columns: repeat(7, 36px); row-gap: 2px; }
+.dp-dow { height: 28px; line-height: 28px; text-align: center; font-size: 12px; color: var(--muted); }
+.dp-day { all: unset; box-sizing: border-box; cursor: pointer; height: 34px; line-height: 34px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; border-radius: 8px; color: var(--fg); }
+.dp-day.out { color: var(--muted); opacity: .6; }
+.dp-day:hover, .dp-day.today { background: var(--line); }
+.dp-day.in { background: var(--chip-ok); border-radius: 0; }
+.dp-day.end { background: var(--accent); color: var(--accent-ink); font-weight: 700; opacity: 1; border-radius: 8px; }
+.dp-foot { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); }
+.dp-sel { flex: 1; min-width: 0; font-size: 12px; color: var(--muted); }
+.dp-hint { padding: 0 16px 12px; font-size: 11px; color: var(--muted); }
+.dp-clear { all: unset; cursor: pointer; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.dp-clear:hover { color: var(--fg); }
+.dp-apply { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 700; background: var(--accent); color: var(--accent-ink); }
+.dp-presets button:focus-visible, .dp-day:focus-visible, .dp-nav:focus-visible, .dp-clear:focus-visible, .dp-apply:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+@media (max-width: 640px) {
+  .dp-pop { left: 0; right: auto; flex-direction: column; width: min(340px, calc(100vw - 32px)); }
+  .dp-presets { flex-direction: row; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 10px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .dp-h { display: none; }
+  .dp-presets button { padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 12px; }
+  .dp-cal { padding: 12px; }
+  .dp-month { width: 100%; }
+  .dp-grid { grid-template-columns: repeat(7, 1fr); }
+}
+/* Refresh button */
+.hctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn:disabled { opacity: .55; cursor: default; }
+#refresh-status { margin-top: 10px; }
+/* Tabs and fundraising */
+.tabs { display: flex; gap: 4px; margin-top: 20px; box-shadow: inset 0 -1px 0 var(--line); overflow-x: auto; }
+.tab { all: unset; cursor: pointer; padding: 10px 16px; font-size: 14px; font-weight: 600; color: var(--muted); border-bottom: 2px solid transparent; white-space: nowrap; }
+.tab:hover { color: var(--fg); }
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+.fr-hero { display: flex; flex-wrap: wrap; gap: 16px; justify-content: space-between; align-items: center; }
+.fr-hero h2 { font-size: clamp(20px, 3.5vw, 26px); margin: 6px 0 4px; text-wrap: balance; }
+.donate { display: inline-block; text-decoration: none; padding: 11px 18px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 14px; }
+.donate:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+.fr-grid { display: grid; gap: 14px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+@media (max-width: 820px) { .fr-grid { grid-template-columns: 1fr; } }
+.story { max-width: 72ch; }
+.story h3 { font-size: 15px; font-weight: 600; margin: 20px 0 6px; color: var(--ok-text); }
+.story p, .story li { line-height: 1.65; }
+.story p { margin: 0 0 10px; }
+.story ul { margin: 0 0 10px; padding-left: 20px; }
+.story a, #fr-charity a:not(.donate) { color: var(--teal); }
+#fr-charity p { margin-bottom: 8px; }
+#fr-charity .donate { margin-top: 8px; }
+.fr-cname { font-weight: 600; font-size: 16px; }
+#fr-chart { min-height: 0; margin-top: 10px; }
+.fr-empty { padding: 18px 0; }
+.kpi.hot .bar { height: 8px; background: rgba(12, 14, 13, .16); box-shadow: inset 0 0 0 1px rgba(12, 14, 13, .18); }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="head">
+      <div>
+        <p class="eyebrow" id="eyebrow">Marathon training</p>
+        <h1>Road to Manchester</h1>
+        <p class="sub">Training snapshot · last run <span id="last-run">n/a</span></p>
+      </div>
+      <div class="hctl">
+      <div class="dp" id="dp">
+        <button type="button" class="btn dp-btn" id="dp-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="dp-pop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span id="dp-label">All dates</span></button>
+        <div class="dp-pop" id="dp-pop" role="dialog" aria-label="Choose dates" hidden>
+          <div class="dp-presets" role="group" aria-label="Presets">
+            <p class="dp-h">Presets</p>
+            <button type="button" data-preset="d7">Last 7 days</button>
+            <button type="button" data-preset="d30">Last 30 days</button>
+            <button type="button" data-preset="d90">Last 90 days</button>
+            <button type="button" data-preset="month">This month</button>
+            <button type="button" data-preset="ytd">Year to date</button>
+            <button type="button" data-preset="all">All time</button>
+          </div>
+          <div class="dp-main">
+            <div class="dp-cal" id="dp-cal"></div>
+            <div class="dp-foot">
+              <span class="dp-sel" id="dp-sel">All dates</span>
+              <button type="button" class="dp-clear" id="dp-clear">Clear</button>
+              <button type="button" class="dp-apply" id="dp-apply">Apply</button>
+            </div>
+            <p class="dp-hint">Presets count back from the date of this snapshot.</p>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="btn dp-btn" id="refresh-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span id="refresh-label">Check for updates</span></button>
+      </div>
+    </div>
+    <div class="pills" id="pills"></div>
+    <p class="note" id="snapshot-note"></p>
+    <p class="muted" id="refresh-status" role="status"></p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Page sections">
+    <button type="button" class="tab" role="tab" id="tabbtn-training" data-tab="training" aria-controls="tab-training" aria-selected="true">Training</button>
+    <button type="button" class="tab" role="tab" id="tabbtn-fundraising" data-tab="fundraising" aria-controls="tab-fundraising" aria-selected="false" tabindex="-1">Fundraising</button>
+  </nav>
+
+  <div id="tab-training" role="tabpanel" aria-labelledby="tabbtn-training">
+  <div class="kpis" id="kpis"></div>
+
+  <section id="this-week">
+    <h2>This week</h2>
+    <p class="muted" id="week-note"></p>
+    <div class="cards" id="sessions"></div>
+    <div class="card detail" id="detail" hidden>
+      <div class="cardhead">
+        <h2 id="detail-title"></h2>
+        <button type="button" class="btn" id="detail-close">Close</button>
+      </div>
+      <p style="margin-bottom:8px"><span class="muted">Coach's note</span><br><span id="detail-note"></span></p>
+      <p style="margin-bottom:8px"><span class="muted">What you ran</span><br><span id="detail-actual"></span></p>
+      <div class="scroll"><table><thead><tr><th class="num">#</th><th>Step</th><th>Length</th><th>Target</th></tr></thead><tbody id="detail-steps"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="row">
+    <div class="card"><h2>Weekly mileage</h2><p class="muted">Running km per week, Monday to Sunday. The line on a bar is the plan target.</p><div class="chart" id="weekly"></div></div>
+    <div class="card"><h2>Pace trend</h2><p class="muted">Per-run average pace (min/km), faster is higher. The shaded band is your easy zone.</p><div class="chart" id="pace"></div></div>
+  </section>
+
+  <section class="row">
+    <div class="card">
+      <h2>Race predictions</h2><p class="muted">Garmin's estimate against your PB and target</p>
+      <div class="scroll"><table><thead><tr><th>Distance</th><th class="num">Garmin</th><th class="num">PB</th><th>Target</th></tr></thead><tbody id="pred"></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>VO2 max</h2><p class="muted" id="vo2-label"></p>
+      <div class="big" id="vo2-latest"></div><p class="muted" id="vo2-change"></p>
+      <div class="chart" id="vo2" style="min-height:180px"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>The block</h2>
+    <div class="scroll"><table><thead><tr><th class="num">Wk</th><th>Starts</th><th>Phase</th><th>Key sessions</th><th class="num">Plan km</th><th class="num">Actual km</th></tr></thead><tbody id="block"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <div class="cardhead">
+      <div><h2>Workout history</h2><p class="muted" id="hist-totals"></p></div>
+      <div class="controls">
+        <input type="search" id="hist-q" placeholder="Search type or date" aria-label="Search activities">
+        <select id="hist-type" aria-label="Activity type"><option value="all">All activities</option><option value="run">Runs</option><option value="strength">Strength</option></select>
+      </div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr id="hist-head"></tr></thead><tbody id="hist"></tbody></table></div>
+    <div class="more"><button type="button" class="btn" id="hist-more" hidden>Show more</button><button type="button" class="btn" id="hist-less" hidden>Show less</button></div>
+  </section>
+
+  <section class="row">
+    <div class="card"><h2>Pace zones</h2><table><thead><tr><th>Zone</th><th class="num">min/km</th></tr></thead><tbody id="zones"></tbody></table></div>
+    <div class="card"><h2>Personal bests</h2><div class="scroll"><table><thead><tr><th>Distance</th><th class="num">Time</th><th>Date</th><th>Note</th></tr></thead><tbody id="pbs"></tbody></table></div></div>
+  </section>
+  </div>
+
+  <div id="tab-fundraising" role="tabpanel" aria-labelledby="tabbtn-fundraising" hidden>
+    <section class="card fr-hero">
+      <div>
+        <p class="eyebrow" id="fr-eyebrow"></p>
+        <h2 id="fr-title"></h2>
+        <p class="muted" id="fr-meta"></p>
+      </div>
+      <a class="donate" id="fr-donate" target="_blank" rel="noopener">Donate on JustGiving</a>
+    </section>
+    <div class="kpis" id="fr-kpis"></div>
+    <section class="fr-grid">
+      <div class="card story"><h2>Why I'm running</h2><div id="fr-story"></div></div>
+      <div class="card" id="fr-charity"><h2 style="margin-bottom:10px">The charity</h2></div>
+    </section>
+    <section class="card">
+      <h2>Total so far</h2>
+      <p class="muted">Amount raised before Gift Aid at each daily snapshot.</p>
+      <div class="chart" id="fr-chart"></div>
+      <button type="button" class="btn" id="fr-toggle" aria-expanded="false" aria-controls="fr-table-wrap" style="margin-top:12px">Show the data</button>
+      <div id="fr-table-wrap" class="scroll" style="margin-top:12px" hidden><table><thead><tr><th>Date</th><th class="num">Raised</th><th class="num">Gift Aid</th><th class="num">Donations</th></tr></thead><tbody id="fr-table"></tbody></table></div>
+    </section>
+  </div>
+</div>
+
+<script id="refresh-js">
+/* Refresh button. The owner starts the full refresh through their own Claude connection; everyone else reloads the latest published version. */
+(() => {
+  const SERVER = 'Claude Code Remote', TASK = 'trig_019NCABHqDAxZbh5oGHE6TQ5', WAIT = 180000, KEY = 'rtm-refresh-started', CHECKED = 'rtm-checked';
+  const btn = document.getElementById('refresh-btn'), label = document.getElementById('refresh-label'), status = document.getElementById('refresh-status');
+  const get = (s, k) => { try { return window[s].getItem(k); } catch (e) { return null; } };
+  const set = (s, k, v) => { try { if (v == null) window[s].removeItem(k); else window[s].setItem(k, v); } catch (e) {} };
+  let mcp = null, mode = 'check', timer = null;
+  const show = (m) => { mode = m; btn.disabled = m === 'busy'; label.textContent = { check: 'Check for updates', run: 'Refresh', busy: 'Refreshing…', load: 'Load new data' }[m]; };
+  const idle = () => show(mcp ? 'run' : 'check');
+  const reload = () => { set('sessionStorage', CHECKED, '1'); location.reload(); };
+  const waitFor = (started) => {
+    const left = started + WAIT - Date.now();
+    clearTimeout(timer);
+    if (left <= 0) { show('load'); status.textContent = 'The refresh should be finished. Press Load new data to see it.'; return; }
+    show('busy'); status.textContent = 'Refresh started. It usually takes one to three minutes.';
+    timer = setTimeout(() => waitFor(started), left);
+  };
+  const run = async () => {
+    show('busy'); status.textContent = 'Starting the refresh…';
+    try {
+      await mcp.callTool(SERVER, 'fire_trigger', { trigger_id: TASK });
+      const now = Date.now(); set('localStorage', KEY, String(now)); waitFor(now);
+    } catch (e) {
+      const c = e && e.code;
+      if (c === 'needs_reauth' || c === 'server_not_connected' || c === 'selection_required') { status.textContent = 'Claude Code Remote needs connecting in your claude.ai connector settings before this can run.'; idle(); }
+      else if (c === 'approval_required' || c === 'consent_required' || c === 'not_in_manifest') { status.textContent = 'The refresh was not started because it was not allowed. Press Refresh to try again.'; idle(); }
+      else if (c === 'server_unavailable' || c === 'upstream_error' || c === 'cancelled' || c === 'response_too_large') { status.textContent = 'No clear answer came back, so the refresh may have started. Wait a few minutes and reload before trying again.'; idle(); }
+      else { mcp = null; idle(); status.textContent = 'Only the page owner can start a full refresh. You can still check for the latest version.'; }
+    }
+  };
+  btn.addEventListener('click', () => { if (mode === 'run') run(); else if (mode === 'load') { set('localStorage', KEY, null); reload(); } else if (mode === 'check') reload(); });
+  if (get('sessionStorage', CHECKED)) { set('sessionStorage', CHECKED, null); status.textContent = 'You have the latest published version.'; }
+  (async () => {
+    try {
+      const ns = window.claude && window.claude.use ? await window.claude.use('mcp') : null;
+      if (!ns) return;
+      const r = await ns.listTools();
+      const s = (r.servers || []).find((x) => x.server === SERVER);
+      if (!s || !(s.tools || []).some((t) => t.name === 'fire_trigger')) return;
+      mcp = ns;
+      const started = Number(get('localStorage', KEY)) || 0;
+      if (started && Date.now() - started < WAIT) waitFor(started); else { set('localStorage', KEY, null); idle(); }
+    } catch (e) { /* keep the visitor button */ }
+  })();
+})();
+</script>
+<script type="application/json" id="fr-data">{"updated":"2026-12-18","page_url":"https://www.justgiving.com/fundraising/robhughes-1776685150529","title":"Rob's Manchester Marathon 2027 BHF Fundraiser","event":"adidas Manchester Marathon 2027","event_date":"2027-04-18","charity":{"name":"British Heart Foundation","rcn":"225971","url":"https://www.bhf.org.uk"},"target":750,"raised":390,"gift_aid":77.5,"offline":0,"donations":11,"history":[{"date":"2026-12-09","raised":390,"gift_aid":77.5,"offline":0,"donations":11},{"date":"2026-12-13","raised":390,"gift_aid":77.5,"offline":0,"donations":11},{"date":"2026-12-16","raised":390,"gift_aid":77.5,"offline":0,"donations":11},{"date":"2026-12-17","raised":390,"gift_aid":77.5,"offline":0,"donations":11},{"date":"2026-12-18","raised":390,"gift_aid":77.5,"offline":0,"donations":11}],"story":[{"t":"p","x":"I’m taking on the 2027 Manchester Marathon to raise money for the British Heart Foundation. I’m doing it for three people in my family whose lives have been directly impacted by heart disease"},{"t":"h","x":"Taid"},{"t":"p","x":"My Taid was only 69 when he passed away. Having already survived a stroke and a heart attack at age 55, he suffered a second heart attack at home. In a moment no one should ever have to face, my Nain had to perform CPR to try and save him. Tragically, it was unsuccessful. He was far too young, and his loss left a massive hole in our family."},{"t":"h","x":"Anto"},{"t":"p","x":"In 2019, my brother-in-law, Ant, had to undergo major surgery to replace a failing heart valve and the main section of his aorta (the \"root\") that had become damaged. It was a massive operation, but his challenges didn't end there."},{"t":"p","x":"In 2024, he faced another serious procedure, a pericardiectomy to remove the protective sac around his heart because it had become scarred and restrictive, preventing his heart from beating properly. Seeing his resilience through these two massive surgeries has shown our family the physical and mental toll heart conditions take."},{"t":"h","x":"Eth"},{"t":"p","x":"Eth has been fighting since the day he was born with Congenital Heart Disease. His list of diagnoses: Hypoplastic arch, coarctation of the aorta, and several VSDs meant his first open-heart surgery happened when he was just a week old. His heart was the size of a walnut"},{"t":"p","x":"Since then, he has endured:"},{"t":"li","x":"Age 2: A second open-heart surgery to remove the band once his heart had begun to repair itself."},{"t":"li","x":"Age 16: A procedure to reopen his aorta after it began to narrow again, restricting his circulation."},{"t":"li","x":"2 years ago: His third major open-heart surgery to repair a failing heart valve."},{"t":"h","x":"The Goal"},{"t":"p","x":"The British Heart Foundation is at the forefront of research for every one of these conditions, from the sudden tragedy of a heart attack to the complex, lifelong care required for CHD."},{"t":"p","x":"26.2 miles is nothing compared to what my Taid, Ant, and Eth have faced. Every pound raised helps the BHF find new cures and treatments so that more families can stay together for longer."},{"t":"p","x":"Thank you for your support."},{"t":"link","x":"If you'd like to follow along with the training:","url":"https://strava.app.link/ZpHeesZBf4b","label":"Strava"}]}</script>
+<script type="application/json" id="lx-data">{"generated":"2026-12-18","dd":{"athlete":{"goal":"adidas Manchester Marathon, 18 Apr 2027, under 4:30:00","block_start":"2026-12-28","block_end":"2027-04-18"},"paces":{"easy":"6:15 to 6:50","steady":"5:50 to 6:05","marathon":"6:05 to 6:20","threshold":"5:15 to 5:30","10k":"5:10 to 5:16","5k":"4:52 to 4:58","intervals":"4:40 to 4:55","strides":"4:25 to 4:40","unit":"min/km"},"pbs":{"5k":{"time":"24:11","date":"2026-12-05","note":"From Garmin"},"10k":{"time":"52:22","date":"2026-09-20","note":"From Garmin"},"15k":{"time":"1:27:01","date":null,"note":"stated, not verified in Garmin"},"half_marathon":{"time":"2:03:58","date":"2026-11-29","note":"From Garmin"},"marathon":{"time":null,"date":null,"note":"first marathon"}},"targets":{"5k_test":"23:45 to 24:10 (parkrun, 2027-01-30)","half_marathon":"1:58 to 2:02 (Cheshire Spring Half, 2027-03-21)","marathon_a":"4:20:00","marathon_b":"under 4:30:00"},"plan":[{"week":1,"start":"2026-12-28","phase":"Base","target_km":30,"key_sessions":["Tue Tempo 3x8min","Sun Long Run 11km"],"sessions":[{"day":"Tue","date":"2026-12-29","session":"RC W1 Tue Tempo 3x8min","distance_km":8,"targets":"3x8min at 5:20 to 5:30/km, 2min jog","garmin_workout_id":1780072084},{"day":"Wed","date":"2026-12-30","session":"RC W1 Wed Strength A","distance_km":0,"targets":"single leg and posterior chain, 3 sets","garmin_workout_id":1780072138},{"day":"Thu","date":"2026-12-31","session":"RC W1 Thu Easy Run 6km","distance_km":6,"targets":"6:15 to 6:50/km","garmin_workout_id":1780072091},{"day":"Fri","date":"2027-01-01","session":"RC W1 Fri Strength B","distance_km":0,"targets":"full body, running specific, 3 sets","garmin_workout_id":1780072174},{"day":"Sat","date":"2027-01-02","session":"RC W1 Sat Easy Run 5km","distance_km":5,"targets":"6:15 to 6:50/km","garmin_workout_id":1780072095},{"day":"Sun","date":"2027-01-03","session":"RC W1 Sun Long Run 11km","distance_km":11,"targets":"6:20 to 6:50/km","garmin_workout_id":1780072097}]},{"week":2,"start":"2027-01-04","phase":"Base","target_km":33,"key_sessions":["Tue Tempo 3x10min","Sun Long Run 13km"],"sessions":[]},{"week":3,"start":"2027-01-11","phase":"Build","target_km":36,"key_sessions":["Tue Intervals 5x1000m","Sun Long Run 15km"],"sessions":[]},{"week":4,"start":"2027-01-18","phase":"Build","target_km":39,"key_sessions":["Tue Tempo 3x12min","Sun Long Run 17km"],"sessions":[]},{"week":5,"start":"2027-01-25","phase":"Deload and test","target_km":30,"key_sessions":["Tue Tempo 2x10min","Sat parkrun 5K test","Sun Long Run 12km"],"sessions":[]},{"week":6,"start":"2027-02-01","phase":"Build","target_km":40,"key_sessions":["Tue Tempo 25min","Sun Long Run 19km"],"sessions":[]},{"week":7,"start":"2027-02-08","phase":"Build","target_km":43,"key_sessions":["Tue Intervals 5x1000m","Sun Long Run 21km"],"sessions":[]},{"week":8,"start":"2027-02-15","phase":"Build","target_km":46,"key_sessions":["Tue Tempo 2x20min","Sun Long Run 24km, last 4km MP"],"sessions":[]},{"week":9,"start":"2027-02-22","phase":"Deload","target_km":35,"key_sessions":["Tue Intervals 6x600m","Sun Long Run 16km"],"sessions":[]},{"week":10,"start":"2027-03-01","phase":"Peak","target_km":48,"key_sessions":["Tue Tempo 3x15min","Sun Long Run 26km, 6km MP"],"sessions":[]},{"week":11,"start":"2027-03-08","phase":"Peak","target_km":50,"key_sessions":["Tue Intervals 6x1000m","Sun Long Run 28km, 8km MP"],"sessions":[]},{"week":12,"start":"2027-03-15","phase":"Test","target_km":38,"key_sessions":["Tue Intervals 4x800m","Sun Cheshire Spring Half"],"sessions":[]},{"week":13,"start":"2027-03-22","phase":"Peak","target_km":52,"key_sessions":["Thu Tempo 3x10min","Sun Long Run 32km, 10km MP"],"sessions":[]},{"week":14,"start":"2027-03-29","phase":"Taper","target_km":42,"key_sessions":["Tue Taper Intervals 5x1000m","Sun Long Run 20km, 8km MP"],"sessions":[]},{"week":15,"start":"2027-04-05","phase":"Taper","target_km":32,"key_sessions":["Tue Taper Intervals 4x800m","Sun Long Run 14km, 3km MP"],"sessions":[]},{"week":16,"start":"2027-04-12","phase":"Race week","target_km":14,"key_sessions":["Tue Taper Intervals 4x400m","Sun Manchester Marathon"],"sessions":[]}]},"activities":[{"date":"2026-12-17","type":"strength_training","distance_m":0,"duration_s":3423,"calories":363},{"date":"2026-12-15","type":"running","distance_m":4180,"duration_s":1344,"elevation_gain_m":31,"calories":319},{"date":"2026-12-11","type":"running","distance_m":4729,"duration_s":1701,"elevation_gain_m":12,"calories":368},{"date":"2026-12-05","type":"running","distance_m":5118,"duration_s":1503,"elevation_gain_m":5,"calories":385},{"date":"2026-12-02","type":"running","distance_m":5521,"duration_s":2026,"elevation_gain_m":26,"calories":446},{"date":"2026-12-01","type":"running","distance_m":5089,"duration_s":1858,"elevation_gain_m":38,"calories":415},{"date":"2026-11-29","type":"running","distance_m":21123,"duration_s":7438,"elevation_gain_m":176,"calories":1662},{"date":"2026-11-27","type":"treadmill_running","distance_m":7286,"duration_s":2106,"calories":410},{"date":"2026-11-26","type":"running","distance_m":6506,"duration_s":2069,"elevation_gain_m":25,"calories":509},{"date":"2026-11-22","type":"walking","distance_m":7817,"duration_s":6516,"elevation_gain_m":67,"calories":556},{"date":"2026-11-20","type":"running","distance_m":7514,"duration_s":2761,"elevation_gain_m":20,"calories":599},{"date":"2026-11-18","type":"running","distance_m":10642,"duration_s":3430,"elevation_gain_m":24,"calories":827},{"date":"2026-11-16","type":"running","distance_m":5093,"duration_s":1680,"elevation_gain_m":8,"calories":390},{"date":"2026-11-11","type":"running","distance_m":5008,"duration_s":1637,"elevation_gain_m":13,"calories":374},{"date":"2026-11-10","type":"running","distance_m":6318,"duration_s":2116,"elevation_gain_m":19,"calories":487},{"date":"2026-11-08","type":"running","distance_m":13373,"duration_s":4715,"elevation_gain_m":199,"calories":1055},{"date":"2026-11-06","type":"running","distance_m":7007,"duration_s":2339,"elevation_gain_m":46,"calories":537},{"date":"2026-11-05","type":"strength_training","distance_m":0,"duration_s":2826,"calories":282},{"date":"2026-11-03","type":"strength_training","distance_m":0,"duration_s":2484,"calories":185},{"date":"2026-11-02","type":"running","distance_m":3508,"duration_s":1265,"elevation_gain_m":9,"calories":271},{"date":"2026-11-01","type":"running","distance_m":12461,"duration_s":4711,"elevation_gain_m":340,"calories":1021},{"date":"2026-10-31","type":"running","distance_m":5040,"duration_s":1482,"elevation_gain_m":14,"calories":382},{"date":"2026-10-29","type":"strength_training","distance_m":0,"duration_s":2115,"calories":191},{"date":"2026-10-28","type":"running","distance_m":4202,"duration_s":1515,"elevation_gain_m":7,"calories":325},{"date":"2026-10-27","type":"strength_training","distance_m":0,"duration_s":2045,"calories":166},{"date":"2026-10-24","type":"running","distance_m":9158,"duration_s":3061,"elevation_gain_m":111,"calories":737},{"date":"2026-10-22","type":"running","distance_m":4658,"duration_s":1568,"elevation_gain_m":34,"calories":366},{"date":"2026-10-20","type":"running","distance_m":5080,"duration_s":1862,"elevation_gain_m":33,"calories":410},{"date":"2026-10-18","type":"running","distance_m":6235,"duration_s":2008,"elevation_gain_m":27,"calories":478},{"date":"2026-10-09","type":"running","distance_m":4276,"duration_s":1506,"elevation_gain_m":23,"calories":329},{"date":"2026-10-08","type":"strength_training","distance_m":0,"duration_s":2715,"calories":386},{"date":"2026-10-07","type":"running","distance_m":3765,"duration_s":1320,"elevation_gain_m":40,"calories":307},{"date":"2026-10-06","type":"running","distance_m":5505,"duration_s":1907,"elevation_gain_m":12,"calories":421},{"date":"2026-09-29","type":"running","distance_m":6259,"duration_s":2110,"elevation_gain_m":53,"calories":487},{"date":"2026-09-28","type":"running","distance_m":3847,"duration_s":1435,"elevation_gain_m":10,"calories":297},{"date":"2026-09-25","type":"strength_training","distance_m":0,"duration_s":2729,"calories":256},{"date":"2026-09-24","type":"running","distance_m":5002,"duration_s":1659,"elevation_gain_m":14,"calories":388},{"date":"2026-09-23","type":"strength_training","distance_m":0,"duration_s":1673,"calories":220},{"date":"2026-09-22","type":"running","distance_m":4047,"duration_s":1520,"elevation_gain_m":8,"calories":318},{"date":"2026-09-21","type":"strength_training","distance_m":0,"duration_s":2075,"calories":207},{"date":"2026-09-20","type":"running","distance_m":10022,"duration_s":3151,"elevation_gain_m":52,"calories":747},{"date":"2026-09-18","type":"running","distance_m":3767,"duration_s":1407,"elevation_gain_m":15,"calories":294},{"date":"2026-09-16","type":"strength_training","distance_m":0,"duration_s":1849,"calories":119},{"date":"2026-09-15","type":"running","distance_m":5507,"duration_s":1897,"elevation_gain_m":10,"calories":418},{"date":"2026-09-12","type":"running","distance_m":4997,"duration_s":1510,"elevation_gain_m":43,"calories":405},{"date":"2026-09-09","type":"running","distance_m":4620,"duration_s":1555,"elevation_gain_m":16,"calories":370},{"date":"2026-09-09","type":"strength_training","distance_m":0,"duration_s":2200,"calories":240},{"date":"2026-09-02","type":"strength_training","distance_m":0,"duration_s":2259,"calories":225},{"date":"2026-08-28","type":"treadmill_running","distance_m":4500,"duration_s":1241,"calories":286},{"date":"2026-08-28","type":"strength_training","distance_m":0,"duration_s":1668,"calories":129},{"date":"2026-08-26","type":"strength_training","distance_m":0,"duration_s":1972,"calories":223},{"date":"2026-08-24","type":"strength_training","distance_m":0,"duration_s":2752,"calories":237},{"date":"2026-08-23","type":"walking","distance_m":3090,"duration_s":3598,"elevation_gain_m":17,"calories":250},{"date":"2026-08-21","type":"strength_training","distance_m":0,"duration_s":3526,"calories":458},{"date":"2026-08-16","type":"running","distance_m":15006,"duration_s":5399,"elevation_gain_m":94,"calories":1151},{"date":"2026-08-12","type":"strength_training","distance_m":0,"duration_s":2736,"calories":202},{"date":"2026-08-10","type":"strength_training","distance_m":0,"duration_s":2880,"calories":218},{"date":"2026-08-09","type":"running","distance_m":6309,"duration_s":2104,"elevation_gain_m":34,"calories":486},{"date":"2026-08-06","type":"running","distance_m":1017,"duration_s":288,"elevation_gain_m":4,"calories":69},{"date":"2026-08-06","type":"running","distance_m":6081,"duration_s":2024,"elevation_gain_m":27,"calories":464},{"date":"2026-08-05","type":"strength_training","distance_m":0,"duration_s":3403,"calories":342},{"date":"2026-07-29","type":"running","distance_m":4228,"duration_s":1291,"elevation_gain_m":10,"calories":316},{"date":"2026-07-29","type":"strength_training","distance_m":0,"duration_s":2849,"calories":239},{"date":"2026-07-27","type":"strength_training","distance_m":0,"duration_s":2344,"calories":188},{"date":"2026-07-26","type":"running","distance_m":12390,"duration_s":4323,"elevation_gain_m":100,"calories":964},{"date":"2026-07-23","type":"running","distance_m":2452,"duration_s":808,"elevation_gain_m":11,"calories":170},{"date":"2026-07-22","type":"strength_training","distance_m":0,"duration_s":3018,"calories":244},{"date":"2026-07-20","type":"strength_training","distance_m":0,"duration_s":2752,"calories":138},{"date":"2026-07-17","type":"strength_training","distance_m":0,"duration_s":1949,"calories":217},{"date":"2026-07-16","type":"running","distance_m":5008,"duration_s":1588,"elevation_gain_m":11,"calories":361},{"date":"2026-07-15","type":"strength_training","distance_m":0,"duration_s":2541,"calories":196},{"date":"2026-07-13","type":"strength_training","distance_m":0,"duration_s":2823,"calories":275},{"date":"2026-07-08","type":"strength_training","distance_m":0,"duration_s":2630,"calories":206},{"date":"2026-07-07","type":"running","distance_m":5009,"duration_s":1620,"elevation_gain_m":15,"calories":364},{"date":"2026-07-06","type":"strength_training","distance_m":0,"duration_s":2686,"calories":237},{"date":"2026-07-05","type":"running","distance_m":11508,"duration_s":3962,"elevation_gain_m":122,"calories":855},{"date":"2026-07-05","type":"walking","distance_m":2734,"duration_s":2018,"elevation_gain_m":21,"calories":174},{"date":"2026-07-04","type":"running","distance_m":5008,"duration_s":1656,"elevation_gain_m":23,"calories":360},{"date":"2026-07-03","type":"strength_training","distance_m":0,"duration_s":2047,"calories":184},{"date":"2026-07-01","type":"walking","distance_m":2403,"duration_s":1568,"elevation_gain_m":5,"calories":157},{"date":"2026-07-01","type":"strength_training","distance_m":0,"duration_s":2799,"calories":228},{"date":"2026-06-30","type":"running","distance_m":5313,"duration_s":1781,"elevation_gain_m":33,"calories":377},{"date":"2026-06-30","type":"walking","distance_m":2401,"duration_s":1742,"elevation_gain_m":6,"calories":144},{"date":"2026-06-29","type":"strength_training","distance_m":0,"duration_s":2094,"calories":162},{"date":"2026-06-26","type":"strength_training","distance_m":0,"duration_s":2188,"calories":187},{"date":"2026-06-24","type":"strength_training","distance_m":0,"duration_s":2865,"calories":213},{"date":"2026-06-23","type":"running","distance_m":4860,"duration_s":1621,"elevation_gain_m":12,"calories":330},{"date":"2026-06-22","type":"strength_training","distance_m":0,"duration_s":2534,"calories":192},{"date":"2026-06-21","type":"walking","distance_m":2420,"duration_s":1640,"elevation_gain_m":7,"calories":151},{"date":"2026-06-20","type":"walking","distance_m":3850,"duration_s":3219,"elevation_gain_m":43,"calories":264},{"date":"2026-06-20","type":"running","distance_m":5022,"duration_s":1560,"elevation_gain_m":20,"calories":350},{"date":"2026-06-18","type":"running","distance_m":4791,"duration_s":1629,"elevation_gain_m":12,"calories":340},{"date":"2026-06-17","type":"strength_training","distance_m":0,"duration_s":2543,"calories":241},{"date":"2026-06-16","type":"running","distance_m":4768,"duration_s":1647,"elevation_gain_m":17,"calories":331},{"date":"2026-06-15","type":"strength_training","distance_m":0,"duration_s":2742,"calories":263},{"date":"2026-06-14","type":"running","distance_m":10050,"duration_s":3402,"elevation_gain_m":85,"calories":724},{"date":"2026-06-12","type":"strength_training","distance_m":0,"duration_s":2327,"calories":302},{"date":"2026-06-12","type":"walking","distance_m":2409,"duration_s":1726,"elevation_gain_m":5,"calories":153},{"date":"2026-06-11","type":"walking","distance_m":2729,"duration_s":2057,"elevation_gain_m":8,"calories":183},{"date":"2026-06-10","type":"strength_training","distance_m":0,"duration_s":2978,"calories":259},{"date":"2026-06-01","type":"strength_training","distance_m":0,"duration_s":3141,"calories":260},{"date":"2026-05-28","type":"running","distance_m":5308,"duration_s":2000,"elevation_gain_m":16,"calories":402},{"date":"2026-05-27","type":"strength_training","distance_m":0,"duration_s":2525,"calories":338},{"date":"2026-05-27","type":"walking","distance_m":2393,"duration_s":1645,"elevation_gain_m":4,"calories":150},{"date":"2026-05-26","type":"strength_training","distance_m":0,"duration_s":2888,"calories":300},{"date":"2026-05-26","type":"walking","distance_m":2817,"duration_s":2164,"elevation_gain_m":6,"calories":175},{"date":"2026-05-24","type":"running","distance_m":10011,"duration_s":3798,"elevation_gain_m":6,"calories":751},{"date":"2026-05-23","type":"strength_training","distance_m":0,"duration_s":2511,"calories":301},{"date":"2026-05-22","type":"walking","distance_m":2404,"duration_s":1660,"elevation_gain_m":5,"calories":152},{"date":"2026-05-21","type":"running","distance_m":5015,"duration_s":1716,"elevation_gain_m":11,"calories":364},{"date":"2026-05-21","type":"walking","distance_m":2432,"duration_s":1912,"elevation_gain_m":5,"calories":154},{"date":"2026-05-20","type":"strength_training","distance_m":0,"duration_s":2522,"calories":332},{"date":"2026-05-20","type":"walking","distance_m":2424,"duration_s":1769,"elevation_gain_m":8,"calories":158},{"date":"2026-05-19","type":"walking","distance_m":2528,"duration_s":2126,"elevation_gain_m":16,"calories":180},{"date":"2026-05-18","type":"strength_training","distance_m":0,"duration_s":2729,"calories":279},{"date":"2026-05-18","type":"walking","distance_m":2405,"duration_s":1911,"elevation_gain_m":6,"calories":156},{"date":"2026-05-17","type":"running","distance_m":10031,"duration_s":4136,"elevation_gain_m":52,"calories":771},{"date":"2026-05-15","type":"strength_training","distance_m":0,"duration_s":3049,"calories":369},{"date":"2026-05-15","type":"walking","distance_m":2433,"duration_s":1815,"elevation_gain_m":5,"calories":157},{"date":"2026-05-14","type":"walking","distance_m":2430,"duration_s":1795,"elevation_gain_m":7,"calories":165},{"date":"2026-05-13","type":"strength_training","distance_m":0,"duration_s":2710,"calories":360},{"date":"2026-05-13","type":"walking","distance_m":2410,"duration_s":1706,"elevation_gain_m":18,"calories":157},{"date":"2026-05-12","type":"running","distance_m":5014,"duration_s":1927,"elevation_gain_m":39,"calories":412},{"date":"2026-05-12","type":"walking","distance_m":2416,"duration_s":1633,"elevation_gain_m":12,"calories":170},{"date":"2026-05-11","type":"walking","distance_m":2430,"duration_s":1855,"elevation_gain_m":6,"calories":171},{"date":"2026-05-11","type":"strength_training","distance_m":0,"duration_s":2869,"calories":306},{"date":"2026-05-10","type":"strength_training","distance_m":0,"duration_s":1655,"calories":194},{"date":"2026-05-07","type":"strength_training","distance_m":0,"duration_s":2175,"calories":350},{"date":"2026-05-06","type":"walking","distance_m":2495,"duration_s":2251,"elevation_gain_m":7,"calories":185},{"date":"2026-05-04","type":"strength_training","distance_m":0,"duration_s":2655,"calories":274},{"date":"2026-05-03","type":"running","distance_m":5012,"duration_s":1956,"elevation_gain_m":10,"calories":424},{"date":"2026-05-01","type":"strength_training","distance_m":0,"duration_s":3186,"calories":509},{"date":"2026-04-30","type":"running","distance_m":5010,"duration_s":1851,"elevation_gain_m":37,"calories":415},{"date":"2026-04-30","type":"walking","distance_m":2431,"duration_s":1709,"elevation_gain_m":21,"calories":174},{"date":"2026-04-29","type":"strength_training","distance_m":0,"duration_s":2468,"calories":431},{"date":"2026-04-29","type":"walking","distance_m":2440,"duration_s":1753,"elevation_gain_m":12,"calories":175},{"date":"2026-04-28","type":"walking","distance_m":2448,"duration_s":1833,"elevation_gain_m":7,"calories":175},{"date":"2026-04-27","type":"treadmill_running","distance_m":3571,"duration_s":1182,"calories":272},{"date":"2026-04-27","type":"strength_training","distance_m":0,"duration_s":2354,"calories":290},{"date":"2026-04-27","type":"walking","distance_m":2425,"duration_s":1888,"elevation_gain_m":4,"calories":170},{"date":"2026-04-25","type":"running","distance_m":5076,"duration_s":2049,"elevation_gain_m":12,"calories":420},{"date":"2026-04-24","type":"strength_training","distance_m":0,"duration_s":2712,"calories":398},{"date":"2026-04-24","type":"walking","distance_m":2461,"duration_s":1779,"elevation_gain_m":9,"calories":175},{"date":"2026-04-21","type":"walking","distance_m":2418,"duration_s":1619,"elevation_gain_m":12,"calories":166},{"date":"2026-04-20","type":"treadmill_running","distance_m":5025,"duration_s":1649,"calories":388},{"date":"2026-04-20","type":"strength_training","distance_m":0,"duration_s":1840,"calories":239},{"date":"2026-04-20","type":"walking","distance_m":2436,"duration_s":1772,"elevation_gain_m":5,"calories":177},{"date":"2026-04-18","type":"walking","distance_m":2668,"duration_s":2703,"elevation_gain_m":17,"calories":216},{"date":"2026-04-17","type":"strength_training","distance_m":0,"duration_s":1839,"calories":290},{"date":"2026-04-15","type":"treadmill_running","distance_m":5080,"duration_s":1778,"calories":430},{"date":"2026-04-15","type":"strength_training","distance_m":0,"duration_s":2308,"calories":357},{"date":"2026-04-15","type":"walking","distance_m":2458,"duration_s":1706,"elevation_gain_m":12,"calories":181},{"date":"2026-04-14","type":"walking","distance_m":3659,"duration_s":2572,"elevation_gain_m":29,"calories":263},{"date":"2026-04-13","type":"treadmill_running","distance_m":2360,"duration_s":1010,"calories":240},{"date":"2026-04-13","type":"strength_training","distance_m":0,"duration_s":2660,"calories":391},{"date":"2026-04-10","type":"treadmill_running","distance_m":2535,"duration_s":911,"calories":236},{"date":"2026-04-10","type":"strength_training","distance_m":0,"duration_s":2213,"calories":392},{"date":"2026-04-10","type":"walking","distance_m":2716,"duration_s":1930,"elevation_gain_m":12,"calories":195},{"date":"2026-04-08","type":"indoor_rowing","distance_m":0,"duration_s":298,"calories":70},{"date":"2026-04-08","type":"strength_training","distance_m":0,"duration_s":2635,"calories":482},{"date":"2026-04-08","type":"walking","distance_m":2802,"duration_s":2011,"elevation_gain_m":5,"calories":189},{"date":"2026-04-05","type":"treadmill_running","distance_m":3504,"duration_s":1216,"calories":293},{"date":"2026-04-05","type":"strength_training","distance_m":0,"duration_s":1816,"calories":274},{"date":"2026-04-03","type":"treadmill_running","distance_m":2630,"duration_s":786,"calories":205},{"date":"2026-04-03","type":"strength_training","distance_m":0,"duration_s":1695,"calories":314},{"date":"2026-04-01","type":"treadmill_running","distance_m":2500,"duration_s":901,"calories":232},{"date":"2026-04-01","type":"strength_training","distance_m":0,"duration_s":1594,"calories":282},{"date":"2026-04-01","type":"walking","distance_m":2744,"duration_s":2101,"elevation_gain_m":8,"calories":197},{"date":"2026-03-31","type":"walking","distance_m":2506,"duration_s":1968,"elevation_gain_m":10,"calories":191},{"date":"2026-03-30","type":"walking","distance_m":2470,"duration_s":1867,"elevation_gain_m":10,"calories":182},{"date":"2026-03-26","type":"walking","distance_m":2450,"duration_s":1790,"elevation_gain_m":8,"calories":185},{"date":"2026-03-25","type":"walking","distance_m":2410,"duration_s":1667,"elevation_gain_m":30,"calories":173},{"date":"2026-03-24","type":"walking","distance_m":2854,"duration_s":2038,"elevation_gain_m":50,"calories":221},{"date":"2026-03-22","type":"walking","distance_m":8924,"duration_s":5742,"elevation_gain_m":74,"calories":633},{"date":"2026-03-19","type":"walking","distance_m":2439,"duration_s":1813,"elevation_gain_m":5,"calories":186},{"date":"2026-03-18","type":"walking","distance_m":2455,"duration_s":1865,"elevation_gain_m":4,"calories":177},{"date":"2026-03-17","type":"walking","distance_m":2452,"duration_s":1865,"elevation_gain_m":8,"calories":184},{"date":"2026-03-16","type":"walking","distance_m":2461,"duration_s":1903,"elevation_gain_m":12,"calories":182},{"date":"2026-03-13","type":"walking","distance_m":2449,"duration_s":1632,"elevation_gain_m":33,"calories":176},{"date":"2026-03-11","type":"walking","distance_m":2830,"duration_s":1995,"elevation_gain_m":17,"calories":198},{"date":"2026-03-10","type":"walking","distance_m":4245,"duration_s":2872,"elevation_gain_m":17,"calories":297},{"date":"2026-03-09","type":"walking","distance_m":2462,"duration_s":1896,"elevation_gain_m":8,"calories":174},{"date":"2026-03-06","type":"walking","distance_m":2920,"duration_s":2496,"elevation_gain_m":17,"calories":248},{"date":"2026-03-05","type":"walking","distance_m":2368,"duration_s":2485,"elevation_gain_m":10,"calories":224},{"date":"2026-03-04","type":"walking","distance_m":2442,"duration_s":1777,"elevation_gain_m":7,"calories":184},{"date":"2026-03-03","type":"walking","distance_m":2470,"duration_s":1815,"elevation_gain_m":7,"calories":185},{"date":"2026-03-02","type":"walking","distance_m":2458,"duration_s":1986,"elevation_gain_m":4,"calories":181}],"predictions":{"5K":{"time":"22:24"},"10K":{"time":"47:28"},"half_marathon":{"time":"1:47:46"},"marathon":{"time":"3:59:04"}},"vo2":[{"date":"2026-03-01","vo2_max":44.7},{"date":"2026-03-02","vo2_max":44.7},{"date":"2026-03-03","vo2_max":44.2},{"date":"2026-03-04","vo2_max":43.5},{"date":"2026-03-05","vo2_max":43.3},{"date":"2026-03-06","vo2_max":43.3},{"date":"2026-03-07","vo2_max":43.3},{"date":"2026-03-08","vo2_max":43.3},{"date":"2026-03-09","vo2_max":43.1},{"date":"2026-03-10","vo2_max":43.1},{"date":"2026-03-11","vo2_max":43.2},{"date":"2026-03-12","vo2_max":43.2},{"date":"2026-03-13","vo2_max":43.4},{"date":"2026-03-14","vo2_max":43.4},{"date":"2026-03-15","vo2_max":43.4},{"date":"2026-03-16","vo2_max":43.4},{"date":"2026-03-17","vo2_max":43.3},{"date":"2026-03-18","vo2_max":43.4},{"date":"2026-03-19","vo2_max":43.4},{"date":"2026-03-20","vo2_max":43.4},{"date":"2026-03-21","vo2_max":43.4},{"date":"2026-03-22","vo2_max":43.3},{"date":"2026-03-23","vo2_max":43.3},{"date":"2026-03-24","vo2_max":43.5},{"date":"2026-03-25","vo2_max":43.5},{"date":"2026-03-26","vo2_max":43.3},{"date":"2026-03-27","vo2_max":43.3},{"date":"2026-03-28","vo2_max":43.3},{"date":"2026-03-29","vo2_max":43.3},{"date":"2026-03-30","vo2_max":43.3},{"date":"2026-03-31","vo2_max":43.4},{"date":"2026-04-01","vo2_max":43.5},{"date":"2026-04-02","vo2_max":43.5},{"date":"2026-04-03","vo2_max":43.5},{"date":"2026-04-04","vo2_max":43.5},{"date":"2026-04-05","vo2_max":43.5},{"date":"2026-04-06","vo2_max":43.5},{"date":"2026-04-07","vo2_max":43.5},{"date":"2026-04-08","vo2_max":43.6},{"date":"2026-04-09","vo2_max":43.6},{"date":"2026-04-10","vo2_max":43.6},{"date":"2026-04-11","vo2_max":43.6},{"date":"2026-04-12","vo2_max":43.6},{"date":"2026-04-13","vo2_max":43.6},{"date":"2026-04-14","vo2_max":43.2},{"date":"2026-04-15","vo2_max":43.3},{"date":"2026-04-16","vo2_max":43.3},{"date":"2026-04-17","vo2_max":43.3},{"date":"2026-04-18","vo2_max":43.2},{"date":"2026-04-19","vo2_max":43.2},{"date":"2026-04-20","vo2_max":43.3},{"date":"2026-04-21","vo2_max":43.3},{"date":"2026-04-22","vo2_max":43.3},{"date":"2026-04-23","vo2_max":43.3},{"date":"2026-04-24","vo2_max":43.4},{"date":"2026-04-25","vo2_max":43.2},{"date":"2026-04-26","vo2_max":43.2},{"date":"2026-04-27","vo2_max":43.2},{"date":"2026-04-28","vo2_max":43.2},{"date":"2026-04-29","vo2_max":43.2},{"date":"2026-04-30","vo2_max":42.8},{"date":"2026-05-01","vo2_max":42.8},{"date":"2026-05-02","vo2_max":42.8},{"date":"2026-05-03","vo2_max":42.3},{"date":"2026-05-04","vo2_max":42.3},{"date":"2026-05-05","vo2_max":42.3},{"date":"2026-05-06","vo2_max":42.3},{"date":"2026-05-07","vo2_max":42.3},{"date":"2026-05-08","vo2_max":42.3},{"date":"2026-05-09","vo2_max":42.3},{"date":"2026-05-10","vo2_max":42.3},{"date":"2026-05-11","vo2_max":42.3},{"date":"2026-05-12","vo2_max":42.2},{"date":"2026-05-13","vo2_max":42.2},{"date":"2026-05-14","vo2_max":42.2},{"date":"2026-05-15","vo2_max":42.2},{"date":"2026-05-16","vo2_max":42.2},{"date":"2026-05-17","vo2_max":41.7},{"date":"2026-05-18","vo2_max":41.7},{"date":"2026-05-19","vo2_max":41.7},{"date":"2026-05-20","vo2_max":41.7},{"date":"2026-05-21","vo2_max":41.9},{"date":"2026-05-22","vo2_max":41.9},{"date":"2026-05-23","vo2_max":41.9},{"date":"2026-05-24","vo2_max":42.1},{"date":"2026-05-25","vo2_max":42.1},{"date":"2026-05-26","vo2_max":42.1},{"date":"2026-05-27","vo2_max":42.1},{"date":"2026-05-28","vo2_max":42.2},{"date":"2026-05-29","vo2_max":42.2},{"date":"2026-05-30","vo2_max":42.2},{"date":"2026-05-31","vo2_max":42.2},{"date":"2026-06-01","vo2_max":42.2},{"date":"2026-06-02","vo2_max":42.2},{"date":"2026-06-03","vo2_max":42.2},{"date":"2026-06-04","vo2_max":42.2},{"date":"2026-06-05","vo2_max":42.2},{"date":"2026-06-06","vo2_max":42.2},{"date":"2026-06-07","vo2_max":42.2},{"date":"2026-06-08","vo2_max":42.2},{"date":"2026-06-09","vo2_max":42.2},{"date":"2026-06-10","vo2_max":42.2},{"date":"2026-06-11","vo2_max":42.2},{"date":"2026-06-12","vo2_max":42.2},{"date":"2026-06-13","vo2_max":42.2},{"date":"2026-06-14","vo2_max":42.6},{"date":"2026-06-15","vo2_max":42.6},{"date":"2026-06-16","vo2_max":43.3},{"date":"2026-06-17","vo2_max":43.3},{"date":"2026-06-18","vo2_max":43.5},{"date":"2026-06-19","vo2_max":43.5},{"date":"2026-06-20","vo2_max":43.5},{"date":"2026-06-21","vo2_max":43.5},{"date":"2026-06-22","vo2_max":43.5},{"date":"2026-06-23","vo2_max":44.3},{"date":"2026-06-24","vo2_max":44.3},{"date":"2026-06-25","vo2_max":44.3},{"date":"2026-06-26","vo2_max":44.3},{"date":"2026-06-27","vo2_max":44.3},{"date":"2026-06-28","vo2_max":44.3},{"date":"2026-06-29","vo2_max":44.3},{"date":"2026-06-30","vo2_max":44.7},{"date":"2026-07-01","vo2_max":44.7},{"date":"2026-07-02","vo2_max":44.7},{"date":"2026-07-03","vo2_max":44.7},{"date":"2026-07-04","vo2_max":45.2},{"date":"2026-07-05","vo2_max":45.5},{"date":"2026-07-06","vo2_max":45.5},{"date":"2026-07-07","vo2_max":45.7},{"date":"2026-07-08","vo2_max":45.7},{"date":"2026-07-09","vo2_max":45.7},{"date":"2026-07-10","vo2_max":45.7},{"date":"2026-07-11","vo2_max":45.7},{"date":"2026-07-12","vo2_max":45.7},{"date":"2026-07-13","vo2_max":45.7},{"date":"2026-07-14","vo2_max":45.7},{"date":"2026-07-15","vo2_max":45.7},{"date":"2026-07-16","vo2_max":46.2},{"date":"2026-07-17","vo2_max":46.2},{"date":"2026-07-18","vo2_max":46.2},{"date":"2026-07-19","vo2_max":46.2},{"date":"2026-07-20","vo2_max":46.2},{"date":"2026-07-21","vo2_max":46.2},{"date":"2026-07-22","vo2_max":46.2},{"date":"2026-07-23","vo2_max":46.9},{"date":"2026-07-24","vo2_max":46.9},{"date":"2026-07-25","vo2_max":46.9},{"date":"2026-07-26","vo2_max":46.9},{"date":"2026-07-27","vo2_max":46.9},{"date":"2026-07-28","vo2_max":46.9},{"date":"2026-07-29","vo2_max":46.8},{"date":"2026-07-30","vo2_max":46.8},{"date":"2026-07-31","vo2_max":46.8},{"date":"2026-08-01","vo2_max":46.8},{"date":"2026-08-02","vo2_max":46.8},{"date":"2026-08-03","vo2_max":46.8},{"date":"2026-08-04","vo2_max":46.8},{"date":"2026-08-05","vo2_max":46.8},{"date":"2026-08-06","vo2_max":47.2},{"date":"2026-08-07","vo2_max":47.2},{"date":"2026-08-08","vo2_max":47.2},{"date":"2026-08-09","vo2_max":47.3},{"date":"2026-08-10","vo2_max":47.3},{"date":"2026-08-11","vo2_max":47.3},{"date":"2026-08-12","vo2_max":47.3},{"date":"2026-08-13","vo2_max":47.3},{"date":"2026-08-14","vo2_max":47.3},{"date":"2026-08-15","vo2_max":47.3},{"date":"2026-08-16","vo2_max":48.0},{"date":"2026-08-17","vo2_max":48.0},{"date":"2026-08-18","vo2_max":48.0},{"date":"2026-08-19","vo2_max":48.0},{"date":"2026-08-20","vo2_max":48.0},{"date":"2026-08-21","vo2_max":48.0},{"date":"2026-08-22","vo2_max":48.0},{"date":"2026-08-23","vo2_max":48.0},{"date":"2026-08-24","vo2_max":48.0},{"date":"2026-08-25","vo2_max":48.0},{"date":"2026-08-26","vo2_max":48.0},{"date":"2026-08-27","vo2_max":48.0},{"date":"2026-08-28","vo2_max":48.0},{"date":"2026-08-29","vo2_max":48.0},{"date":"2026-08-30","vo2_max":48.0},{"date":"2026-08-31","vo2_max":48.0},{"date":"2026-09-01","vo2_max":48.0},{"date":"2026-09-02","vo2_max":48.0},{"date":"2026-09-03","vo2_max":48.0},{"date":"2026-09-04","vo2_max":48.0},{"date":"2026-09-05","vo2_max":48.0},{"date":"2026-09-06","vo2_max":48.0},{"date":"2026-09-07","vo2_max":48.0},{"date":"2026-09-08","vo2_max":48.0},{"date":"2026-09-09","vo2_max":47.8},{"date":"2026-09-10","vo2_max":47.8},{"date":"2026-09-11","vo2_max":47.8},{"date":"2026-09-12","vo2_max":46.4},{"date":"2026-09-13","vo2_max":46.4},{"date":"2026-09-14","vo2_max":46.4},{"date":"2026-09-15","vo2_max":47.2},{"date":"2026-09-16","vo2_max":47.2},{"date":"2026-09-17","vo2_max":47.2},{"date":"2026-09-18","vo2_max":48.0},{"date":"2026-09-19","vo2_max":48.0},{"date":"2026-09-20","vo2_max":48.0},{"date":"2026-09-21","vo2_max":48.0},{"date":"2026-09-22","vo2_max":48.1},{"date":"2026-09-23","vo2_max":48.1},{"date":"2026-09-24","vo2_max":48.3},{"date":"2026-09-25","vo2_max":48.3},{"date":"2026-09-26","vo2_max":48.3},{"date":"2026-09-27","vo2_max":48.3},{"date":"2026-09-28","vo2_max":48.5},{"date":"2026-09-29","vo2_max":48.5},{"date":"2026-09-30","vo2_max":48.5},{"date":"2026-10-01","vo2_max":48.5},{"date":"2026-10-02","vo2_max":48.5},{"date":"2026-10-03","vo2_max":48.5},{"date":"2026-10-04","vo2_max":48.5},{"date":"2026-10-05","vo2_max":48.5},{"date":"2026-10-06","vo2_max":49.1},{"date":"2026-10-07","vo2_max":49.2},{"date":"2026-10-08","vo2_max":49.2},{"date":"2026-10-09","vo2_max":49.5},{"date":"2026-10-10","vo2_max":49.5},{"date":"2026-10-11","vo2_max":49.5},{"date":"2026-10-12","vo2_max":49.5},{"date":"2026-10-13","vo2_max":49.5},{"date":"2026-10-14","vo2_max":49.5},{"date":"2026-10-15","vo2_max":49.5},{"date":"2026-10-16","vo2_max":49.5},{"date":"2026-10-17","vo2_max":49.5},{"date":"2026-10-18","vo2_max":49.5},{"date":"2026-10-19","vo2_max":49.5},{"date":"2026-10-20","vo2_max":49.8},{"date":"2026-10-21","vo2_max":49.8},{"date":"2026-10-22","vo2_max":49.8},{"date":"2026-10-23","vo2_max":49.8},{"date":"2026-10-24","vo2_max":49.5},{"date":"2026-10-25","vo2_max":49.5},{"date":"2026-10-26","vo2_max":49.5},{"date":"2026-10-27","vo2_max":49.5},{"date":"2026-10-28","vo2_max":49.8},{"date":"2026-10-29","vo2_max":49.8},{"date":"2026-10-30","vo2_max":49.8},{"date":"2026-10-31","vo2_max":49.7},{"date":"2026-11-01","vo2_max":49.8},{"date":"2026-11-02","vo2_max":49.9},{"date":"2026-11-03","vo2_max":49.9},{"date":"2026-11-04","vo2_max":49.9},{"date":"2026-11-05","vo2_max":49.9},{"date":"2026-11-06","vo2_max":50.1},{"date":"2026-11-07","vo2_max":50.1},{"date":"2026-11-08","vo2_max":50.1},{"date":"2026-11-09","vo2_max":50.1},{"date":"2026-11-10","vo2_max":50.1},{"date":"2026-11-11","vo2_max":50.6},{"date":"2026-11-12","vo2_max":50.6},{"date":"2026-11-13","vo2_max":50.6},{"date":"2026-11-14","vo2_max":50.6},{"date":"2026-11-15","vo2_max":50.6},{"date":"2026-11-16","vo2_max":50.7},{"date":"2026-11-17","vo2_max":50.7},{"date":"2026-11-18","vo2_max":50.7},{"date":"2026-11-19","vo2_max":50.7},{"date":"2026-11-20","vo2_max":51.1},{"date":"2026-11-21","vo2_max":51.1},{"date":"2026-11-22","vo2_max":51.1},{"date":"2026-11-23","vo2_max":51.1},{"date":"2026-11-24","vo2_max":51.1},{"date":"2026-11-25","vo2_max":51.1},{"date":"2026-11-26","vo2_max":51.0},{"date":"2026-11-27","vo2_max":51.0},{"date":"2026-11-28","vo2_max":51.0},{"date":"2026-11-29","vo2_max":51.2},{"date":"2026-11-30","vo2_max":51.2},{"date":"2026-12-01","vo2_max":51.3},{"date":"2026-12-02","vo2_max":51.4},{"date":"2026-12-03","vo2_max":51.4},{"date":"2026-12-04","vo2_max":51.4},{"date":"2026-12-05","vo2_max":51.3},{"date":"2026-12-06","vo2_max":51.3},{"date":"2026-12-07","vo2_max":51.3},{"date":"2026-12-08","vo2_max":51.3},{"date":"2026-12-09","vo2_max":51.3},{"date":"2026-12-10","vo2_max":51.3},{"date":"2026-12-11","vo2_max":51.4},{"date":"2026-12-12","vo2_max":51.4},{"date":"2026-12-13","vo2_max":51.4},{"date":"2026-12-14","vo2_max":51.4},{"date":"2026-12-15","vo2_max":51.5},{"date":"2026-12-16","vo2_max":51.5},{"date":"2026-12-17","vo2_max":51.5},{"date":"2026-12-18","vo2_max":51.5}],"scheduled":[{"date":"2026-12-29","name":"RC W1 Tue Tempo 3x8min","workout_id":1780072084,"sport":"running"},{"date":"2026-12-30","name":"RC W1 Wed Strength A","workout_id":1780072138,"sport":"strength_training"},{"date":"2026-12-31","name":"RC W1 Thu Easy Run 6km","workout_id":1780072091,"sport":"running"},{"date":"2027-01-01","name":"RC W1 Fri Strength B","workout_id":1780072174,"sport":"strength_training"},{"date":"2027-01-02","name":"RC W1 Sat Easy Run 5km","workout_id":1780072095,"sport":"running"},{"date":"2027-01-03","name":"RC W1 Sun Long Run 11km","workout_id":1780072097,"sport":"running"}],"steps":{"1780072084":{"segments":[{"steps":[{"type":"warmup","end_condition":"time","end_condition_value":900,"target_value_low":2.299,"target_value_high":2.564},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"time","end_condition_value":480,"target_value_low":3.03,"target_value_high":3.125},{"type":"recovery","end_condition":"time","end_condition_value":120}]},{"type":"cooldown","end_condition":"time","end_condition_value":600,"target_value_low":2.299,"target_value_high":2.564}]}]},"1780072091":{"segments":[{"steps":[{"type":"warmup","end_condition":"time","end_condition_value":300,"target_value_low":2.299,"target_value_high":2.564},{"type":"interval","end_condition":"distance","end_condition_value":4500,"target_value_low":2.439,"target_value_high":2.667},{"type":"cooldown","end_condition":"time","end_condition_value":300,"target_value_low":2.299,"target_value_high":2.564}]}]},"1780072095":{"segments":[{"steps":[{"type":"warmup","end_condition":"time","end_condition_value":240,"target_value_low":2.299,"target_value_high":2.564},{"type":"interval","end_condition":"distance","end_condition_value":3800,"target_value_low":2.439,"target_value_high":2.667},{"type":"cooldown","end_condition":"time","end_condition_value":240,"target_value_low":2.299,"target_value_high":2.564}]}]},"1780072097":{"segments":[{"steps":[{"type":"warmup","end_condition":"time","end_condition_value":600,"target_value_low":2.299,"target_value_high":2.564},{"type":"interval","end_condition":"distance","end_condition_value":8750,"target_value_low":2.439,"target_value_high":2.632},{"type":"cooldown","end_condition":"time","end_condition_value":300,"target_value_low":2.299,"target_value_high":2.564}]}]},"1780072138":{"segments":[{"steps":[{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":8,"description":"Bulgarian split squat (per leg): 3 sets x 8 reps"},{"type":"recovery","end_condition":"time","end_condition_value":75,"description":"Rest 75s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":8,"description":"Single leg Romanian deadlift (per leg): 3 sets x 8 reps"},{"type":"recovery","end_condition":"time","end_condition_value":75,"description":"Rest 75s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Hip thrust: 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":60,"description":"Rest 60s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":12,"description":"Single leg calf raise (per leg): 3 sets x 12 reps"},{"type":"recovery","end_condition":"time","end_condition_value":45,"description":"Rest 45s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Dumbbell row: 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":60,"description":"Rest 60s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":30,"description":"Side plank (seconds per side): 3 sets x 30 reps"},{"type":"recovery","end_condition":"time","end_condition_value":30,"description":"Rest 30s"}]}]}]},"1780072174":{"segments":[{"steps":[{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Goblet squat: 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":75,"description":"Rest 75s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":8,"description":"Dumbbell step up (per leg): 3 sets x 8 reps"},{"type":"recovery","end_condition":"time","end_condition_value":60,"description":"Rest 60s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Single leg glute bridge (per leg): 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":45,"description":"Rest 45s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":12,"description":"Single leg calf raise, straight knee (per leg): 3 sets x 12 reps"},{"type":"recovery","end_condition":"time","end_condition_value":45,"description":"Rest 45s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Push up: 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":60,"description":"Rest 60s"}]},{"type":"repeat","end_condition":"iterations","end_condition_value":3,"repeat_count":3,"steps":[{"type":"interval","end_condition":"reps","end_condition_value":10,"description":"Dead bug (per side): 3 sets x 10 reps"},{"type":"recovery","end_condition":"time","end_condition_value":30,"description":"Rest 30s"}]}]}]}}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script>
+(() => {
+  const DATA = JSON.parse(document.getElementById('lx-data').textContent);
+  const dd = DATA.dd, gen = DATA.generated;
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const dnum = (s) => { const p = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]) / 864e5; };
+  const dstr = (n) => new Date(n * 864e5).toISOString().slice(0, 10);
+  const monday = (s) => { const n = dnum(s); return dstr(n - ((new Date(n * 864e5).getUTCDay() + 6) % 7)); };
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const MONL = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const DAYN = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const fmtDate = (s) => { const d = new Date(dnum(s) * 864e5); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; };
+  const dayName = (s) => DAYN[new Date(dnum(s) * 864e5).getUTCDay()];
+  const full = (s) => dayName(s) + ' ' + fmtDate(s) + ' ' + s.slice(0, 4);
+  const hms = (sec) => { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return h ? h + ':' + pad(m) + ':' + pad(s) : m + ':' + pad(s); };
+  const fp = (s) => Math.floor(s / 60) + ':' + pad(Math.round(s % 60));
+  const r1 = (v) => Math.round(v * 10) / 10;
+  const kindOf = (t) => /strength|fitness|cardio/.test(t || '') ? 'strength' : /run/.test(t || '') ? 'run' : 'other';
+  const range = (s) => { const m = String(s || '').match(/(\d+):(\d+)\D+(\d+):(\d+)/); return m ? [+m[1] * 60 + +m[2], +m[3] * 60 + +m[4]] : null; };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const cell = (tr, text, cls) => { const td = tr.insertCell(); if (cls) td.className = cls; td.textContent = text == null || text === '' ? 'n/a' : String(text); return td; };
+
+  /* ---- derived data ---- */
+  const acts = DATA.activities.map((a) => ({ date: a.date, type: a.type || '', km: (a.distance_m || 0) / 1000, sec: a.duration_s || 0, climb: a.elevation_gain_m, cal: a.calories, code: String(a.code || '').toLowerCase(), kind: kindOf(a.type) }));
+  const runs = acts.filter((a) => a.kind === 'run' && a.km >= 1 && a.sec > 0).map((a) => ({ date: a.date, km: a.km, pace_s: a.sec / a.km, treadmill: /treadmill/.test(a.type) })).sort((x, y) => (x.date < y.date ? -1 : 1));
+  const plan = dd.plan || [];
+  const todayM = monday(gen);
+  const first = runs.length ? monday(runs[0].date) : todayM;
+  const lastPlan = plan.length ? monday(plan[plan.length - 1].start) : todayM;
+  const by = {}; runs.forEach((a) => { const w = monday(a.date); by[w] = (by[w] || 0) + a.km; });
+  const pw = {}; plan.forEach((p) => { pw[monday(p.start)] = p; });
+  const weekly = [];
+  for (let d = dnum(first); d <= dnum(lastPlan > todayM ? lastPlan : todayM); d += 7) {
+    const s = dstr(d), p = pw[s], act = s > todayM ? null : r1(by[s] || 0);
+    const pr = weekly.slice(-4).filter((q) => q.actual != null), av = pr.length ? pr.reduce((t, q) => t + q.actual, 0) / pr.length : null;
+    weekly.push({ start: s, label: fmtDate(s), actual: act, avg4: av == null ? null : r1(av), spike: act != null && av && act > av * 1.15, target: p ? p.target_km : null, week: p ? p.week : null, phase: p ? p.phase : '' });
+  }
+  let wk = plan[0], state = 'upcoming';
+  plan.forEach((p) => { if (p.start <= gen) { wk = p; state = 'active'; } });
+  if (state === 'active' && wk === plan[plan.length - 1] && dnum(gen) > dnum(wk.start) + 6) state = 'finished';
+  const raceDate = dd.athlete.block_end;
+  const viewerToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const daysToRace = Math.max(0, dnum(raceDate) - dnum(viewerToday()));
+
+  /* ---- header ---- */
+  $('eyebrow').textContent = 'Manchester Marathon · ' + new Date(dnum(raceDate) * 864e5).getUTCDate() + ' ' + MONL[new Date(dnum(raceDate) * 864e5).getUTCMonth()].toUpperCase() + ' ' + raceDate.slice(0, 4);
+  if (runs.length) $('last-run').textContent = new Date(dnum(runs[runs.length - 1].date) * 864e5).getUTCDate() + ' ' + MONL[new Date(dnum(runs[runs.length - 1].date) * 864e5).getUTCMonth()];
+  [dd.athlete.goal, 'Week ' + wk.week + ' of ' + plan.length + (state === 'upcoming' ? ', starts ' + fmtDate(wk.start) : ''), wk.phase].forEach((t) => $('pills').append(el('span', 'pill', t)));
+  $('snapshot-note').textContent = 'This page is a snapshot taken on ' + full(gen) + '. It is refreshed once a day and does not update live.';
+
+  /* ---- date range state ---- */
+  const RANGE = { key: 'all', from: '', to: '' };
+  const ALLRUNS = runs;
+  const inR = (d) => (!RANGE.from || d >= RANGE.from) && (!RANGE.to || d <= RANGE.to);
+  const inRange = (rows) => rows.filter((r) => inR(r.date));
+  const inRuns = () => inRange(ALLRUNS);
+  const inWeeks = () => weekly.filter((w) => (!RANGE.to || w.start <= RANGE.to) && (!RANGE.from || dstr(dnum(w.start) + 6) >= RANGE.from));
+
+  /* ---- KPI tiles (distance, pace and longest run follow the dates; this week and the countdown do not) ---- */
+  const drawKpis = () => {
+  $('kpis').replaceChildren();
+  const runs = inRuns();
+  const tot = runs.reduce((s, r) => s + r.km, 0), pall = tot ? runs.reduce((s, r) => s + r.km * r.pace_s, 0) / tot : 0;
+  const d30 = dstr(dnum(gen) - 30), l30 = ALLRUNS.filter((r) => r.date >= d30), k30 = l30.reduce((s, r) => s + r.km, 0);
+  const p30 = k30 ? l30.reduce((s, r) => s + r.km * r.pace_s, 0) / k30 : null;
+  const longest = runs.reduce((m, r) => (r.km > m.km ? r : m), runs[0] || { km: 0, date: gen });
+  const prev = weekly.filter((w) => w.start < todayM && w.actual != null).slice(-4);
+  const avg4 = prev.length ? prev.reduce((s, w) => s + w.actual, 0) / prev.length : null;
+  const curW = weekly.find((w) => w.start === todayM), wkKm = curW && curW.actual != null ? curW.actual : 0;
+  const icons = {
+    dist: 'M4 7h10M4 17h16M18 4v6M8 14v6', cal: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4',
+    pace: 'M4 18a8 8 0 1 1 16 0M12 18l4-5', cup: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 3M16 6h4v1a3 3 0 0 1-4 3M12 13v4M8 20h8', flag: 'M5 21V4M5 5h12l-2 4 2 4H5' };
+  const kpi = (label, icon, value, unit, noteNodes, extra, hot) => {
+    const k = el('div', 'kpi' + (hot ? ' hot' : ''));
+    const kl = el('div', 'kl'); kl.append(el('span', null, label));
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+    const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', icons[icon]); svg.append(p); kl.append(svg);
+    const kv = el('div', 'kv', value); if (unit) kv.append(el('small', null, unit));
+    k.append(kl, kv); if (extra) k.append(extra);
+    const kf = el('p', 'kf'); noteNodes.forEach((n) => kf.append(n)); k.append(kf);
+    $('kpis').append(k);
+  };
+  const chip = (ok, text) => el('span', 'chip ' + (ok ? 'ok' : 'bad'), text);
+  const bar = el('div', 'bar'); const bi = el('i'); const denom = state === 'active' && wk.target_km ? wk.target_km : avg4;
+  bi.style.width = (denom ? Math.min(100, Math.round(100 * wkKm / denom)) : 0) + '%'; bar.append(bi); bar.setAttribute('aria-hidden', 'true');
+  kpi('Total distance', 'dist', r1(tot).toFixed(1), 'km', [document.createTextNode(runs.length + ' runs since ' + (runs[0] ? fmtDate(runs[0].date) + ' ' + runs[0].date.slice(0, 4) : 'n/a'))]);
+  const wn = []; if (avg4 != null) wn.push(chip(wkKm - avg4 >= 0, (wkKm - avg4 >= 0 ? '↗ ' : '↘ ') + Math.abs(r1(wkKm - avg4)).toFixed(1) + ' km'));
+  wn.push(document.createTextNode((avg4 != null ? 'vs ' + r1(avg4).toFixed(1) + ' km 4-wk avg' : '') + (state === 'active' ? ' · plan ' + wk.target_km + ' km' : ' · block starts ' + fmtDate(wk.start))));
+  kpi('This week', 'cal', r1(wkKm).toFixed(1), 'km', wn, bar);
+  const pn = []; if (p30 != null && tot) { const diff = Math.round(p30 - pall); pn.push(chip(diff >= 0, (diff >= 0 ? '↗ ' : '↘ ') + Math.abs(diff) + 's')); }
+  pn.push(document.createTextNode(p30 != null ? 'last 30 days: ' + hms(p30) + '/km' : 'no runs in the last 30 days'));
+  kpi('Average pace', 'pace', tot ? hms(pall) : 'n/a', '/km', pn);
+  kpi('Longest run', 'cup', runs.length ? r1(longest.km).toFixed(1) : 'n/a', 'km', [document.createTextNode(runs.length ? full(longest.date) : 'No runs in the chosen dates')]);
+  kpi('Race day countdown', 'flag', String(daysToRace), 'days', [document.createTextNode(Math.floor(daysToRace / 7) + ' weeks · ' + full(raceDate))], null, true);
+  };
+  drawKpis();
+
+  /* ---- this week ---- */
+  const wstart = wk.start, wend = dstr(dnum(wstart) + 6), DAYS = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  const list = [], known = {};
+  const add = (name, date, km, targets, wid, sport) => { if (known[name]) { const r = known[name]; r.date = r.date || date; r.wid = r.wid || wid; return; } const r = { name, date, km, targets, wid, sport }; known[name] = r; list.push(r); };
+  (wk.sessions || []).forEach((s) => add(s.session, s.date, s.distance_km, s.targets, s.garmin_workout_id == null ? '' : String(s.garmin_workout_id), ''));
+  (DATA.scheduled || []).filter((s) => s.date >= wstart && s.date <= wend && /^RC W/.test(s.name)).forEach((s) => add(s.name, s.date, null, '', String(s.workout_id), s.sport));
+  const types = ['Taper Intervals', 'Progressive Run', 'Easy Run', 'Long Run', 'Intervals', 'Tempo', 'parkrun', 'Strength'];
+  list.forEach((r) => {
+    const rest = r.name.replace(/^RC W\d+ \w{3} /, '');
+    r.type = types.find((t) => rest.toLowerCase().indexOf(t.toLowerCase()) === 0) || rest.split(' ')[0];
+    const m = r.name.match(/^RC (W\d+) (\w{3})/); r.code = m ? (m[1] + ' ' + m[2]).toLowerCase() : '';
+    r.kind = /strength/i.test(r.name) || /strength/.test(r.sport || '') ? 'strength' : 'run';
+    r.short = r.name.replace(/^RC W\d+ \w{3} /, '');
+  });
+  const near = acts.filter((a) => a.date >= dstr(dnum(wstart) - 1) && a.date <= dstr(dnum(wend) + 1)), used = new Set();
+  const pass = (pred, how) => list.forEach((r) => { if (r.act) return; const a = near.find((x) => !used.has(x) && pred(r, x)); if (a) { used.add(a); r.act = a; r.how = how; } });
+  pass((r, a) => r.code && a.code === r.code, 'workout name');
+  pass((r, a) => r.date && a.date === r.date && a.kind === r.kind, 'same day');
+  pass((r, a) => r.date && Math.abs(dnum(a.date) - dnum(r.date)) <= 1 && a.kind === r.kind, 'adjacent day');
+  list.sort((x, y) => ((x.date || '') < (y.date || '') ? -1 : 1));
+  $('week-note').textContent = state === 'upcoming' ? 'The block has not started. This is week 1, which begins ' + fmtDate(wk.start) + '. Tap a session for its steps.' : 'Tap a session for the coach\'s note, its steps and what you ran.';
+  const fmtStep = (st) => {
+    const NM = { warmup: 'Warm up', interval: 'Interval', recovery: 'Recovery', cooldown: 'Cool down', rest: 'Rest' };
+    const v = st.end_condition_value, ec = st.end_condition;
+    const len = ec === 'time' ? (v >= 60 ? (v % 60 ? Math.floor(v / 60) + ' min ' + (v % 60) + ' s' : v / 60 + ' min') : v + ' s') : ec === 'distance' ? (v >= 1000 ? v / 1000 + ' km' : v + ' m') : ec === 'reps' ? v + ' reps' : '';
+    let tg = ''; const pc = (x) => fp(1000 / x);
+    if (st.target_value_low && st.target_value_high) tg = pc(st.target_value_high) + ' to ' + pc(st.target_value_low) + ' /km';
+    return { name: st.description || NM[st.type] || st.type, len: st.description ? '' : len, tg };
+  };
+  const flat = (steps, depth, out) => { (steps || []).forEach((st) => { if (st.type === 'repeat') { out.push({ name: 'Repeat ' + st.repeat_count + ' times', len: '', tg: '', depth }); flat(st.steps, depth + 1, out); } else { const f = fmtStep(st); f.depth = depth; out.push(f); } }); return out; };
+  const openDetail = (r) => {
+    $('detail').hidden = false;
+    $('detail-title').textContent = r.name + (r.date ? ' · ' + dayName(r.date) + ' ' + fmtDate(r.date) : '');
+    $('detail-note').textContent = r.targets || 'No coach note saved for this session.';
+    const a = r.act, da = $('detail-actual');
+    da.textContent = a ? [dayName(a.date) + ' ' + fmtDate(a.date), a.km ? r1(a.km).toFixed(2) + ' km' : '', a.sec ? hms(a.sec) : '', a.km && r.kind === 'run' ? hms(a.sec / a.km) + ' /km' : ''].filter(Boolean).join(' · ') + ' (matched by ' + r.how + ')' : 'Not done yet.';
+    const tb = $('detail-steps'); tb.replaceChildren();
+    const sd = DATA.steps && DATA.steps[r.wid];
+    if (!sd) { const tr = tb.insertRow(); const td = tr.insertCell(); td.colSpan = 4; td.textContent = 'No saved workout found for this session.'; return; }
+    let n = 0; flat((sd.segments && sd.segments[0] && sd.segments[0].steps) || [], 0, []).forEach((s) => { const tr = tb.insertRow(); n += 1; cell(tr, n, 'num'); const t = tr.insertCell(); t.textContent = (s.depth ? '   ' : '') + s.name; tr.insertCell().textContent = s.len; tr.insertCell().textContent = s.tg; });
+    $('detail').scrollIntoView({ block: 'nearest' });
+  };
+  $('detail-close').addEventListener('click', () => { $('detail').hidden = true; });
+  if (!list.length) $('sessions').append(el('p', 'muted', 'No sessions are planned for this week yet.'));
+  list.forEach((r) => {
+    const b = el('button', 'sess' + (r.act ? ' done' : '')); b.type = 'button'; b.setAttribute('aria-label', r.name + (r.act ? ', done' : ', not done yet'));
+    const top = el('div', 'top'); top.append(el('span', 'type', r.type), Object.assign(el('span', 'tick', r.act ? '✓' : ''), {}));
+    const sub = el('div', 'muted', r.act ? (r.act.km ? r1(r.act.km).toFixed(2) + ' km' : 'Done') + (r.date && r.act.date !== r.date ? ' · Done ' + dayName(r.act.date) + ' ' + fmtDate(r.act.date) : '') : (r.km ? r.km + ' km planned' : 'Not done yet'));
+    b.append(top, el('div', 'nm', r.short), el('div', 'muted', r.date ? dayName(r.date) + ' ' + fmtDate(r.date) : ''), sub);
+    b.addEventListener('click', () => openDetail(r)); $('sessions').append(b);
+  });
+
+  /* ---- tables ---- */
+  const cmp = [['5K', '5k', dd.targets['5k_test']], ['10K', '10k', null], ['Half marathon', 'half_marathon', dd.targets.half_marathon], ['Marathon', 'marathon', dd.targets.marathon_b + (dd.targets.marathon_a ? ' (A goal ' + dd.targets.marathon_a + ')' : '')]];
+  cmp.forEach(([d, k, t]) => { const tr = $('pred').insertRow(); const p = DATA.predictions[k === '5k' ? '5K' : k === '10k' ? '10K' : k]; cell(tr, d); cell(tr, p && p.time, 'num'); cell(tr, dd.pbs[k] && dd.pbs[k].time, 'num'); cell(tr, t); });
+  plan.forEach((p) => { const w = weekly.find((x) => x.start === monday(p.start)); const tr = $('block').insertRow(); if (p.week === wk.week) tr.className = 'cur'; cell(tr, p.week, 'num'); cell(tr, p.start); cell(tr, p.phase); cell(tr, (p.key_sessions || []).join('; ')); cell(tr, p.target_km, 'num'); cell(tr, w && w.actual != null && w.start <= todayM ? w.actual : null, 'num'); });
+  const zl = { easy: 'Easy', steady: 'Steady', marathon: 'Marathon pace', threshold: 'Threshold', '10k': '10K pace', '5k': '5K pace', intervals: 'Intervals', strides: 'Strides' };
+  Object.keys(zl).filter((k) => dd.paces[k]).forEach((k) => { const tr = $('zones').insertRow(); cell(tr, zl[k]); cell(tr, dd.paces[k], 'num'); });
+  const pl = { '5k': '5K', '10k': '10K', half_marathon: 'Half marathon', marathon: 'Marathon' };
+  Object.keys(pl).filter((k) => dd.pbs[k]).forEach((k) => { const p = dd.pbs[k], tr = $('pbs').insertRow(); cell(tr, pl[k]); cell(tr, p.time, 'num'); cell(tr, p.date); cell(tr, p.note); });
+
+  /* ---- history ---- */
+  const cols = [['date', 'Date', ''], ['type', 'Type', ''], ['km', 'km', 'num'], ['sec', 'Time', 'num'], ['pace', 'Pace', 'num'], ['climb', 'Climb m', 'num'], ['cal', 'kcal', 'num']];
+  let sortKey = 'date', sortDir = -1;
+  const PAGE = 10; let histShown = PAGE;
+  const hrows = acts.map((a) => ({ date: a.date, type: a.type.replace(/_/g, ' '), kind: a.kind, km: a.km || null, sec: a.sec, pace: a.kind === 'run' && a.km > 0 ? a.sec / a.km : null, climb: a.climb == null ? null : a.climb, cal: a.cal == null ? null : a.cal }));
+  cols.forEach(([k, label, cls]) => { const th = el('th', cls); const b = el('button', null, label); b.type = 'button'; b.addEventListener('click', () => { if (sortKey === k) sortDir = -sortDir; else { sortKey = k; sortDir = -1; } drawHist(); }); th.append(b); $('hist-head').append(th); });
+  const drawHist = (keep) => {
+    if (keep !== true) histShown = PAGE;
+    const type = $('hist-type').value, q = $('hist-q').value.toLowerCase().trim();
+    const r = hrows.filter((x) => inR(x.date) && (type === 'all' || x.kind === type) && (!q || (x.type + ' ' + x.date + ' ' + fmtDate(x.date)).toLowerCase().indexOf(q) >= 0));
+    r.sort((a, b) => { const x = a[sortKey], y = b[sortKey]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sortDir; });
+    const tb = $('hist'); tb.replaceChildren();
+    const left = Math.max(0, r.length - histShown);
+    $('hist-more').hidden = !left; $('hist-more').textContent = 'Show more (' + left + ' remaining)'; $('hist-less').hidden = histShown <= PAGE || r.length <= PAGE;
+    r.slice(0, histShown).forEach((x) => { const tr = tb.insertRow(); cell(tr, x.date); cell(tr, x.type); cell(tr, x.km ? x.km.toFixed(2) : '', 'num'); cell(tr, hms(x.sec), 'num'); cell(tr, x.pace ? hms(x.pace) : '', 'num'); cell(tr, x.climb == null ? '' : Math.round(x.climb), 'num'); cell(tr, x.cal == null ? '' : Math.round(x.cal), 'num'); });
+    const sum = (k) => r.reduce((s, x) => s + (x[k] || 0), 0);
+    $('hist-totals').textContent = r.length + (r.length === 1 ? ' activity' : ' activities') + ' · ' + r1(sum('km')) + ' km · ' + hms(sum('sec')) + ' · ' + Math.round(sum('climb')) + ' m climb · ' + Math.round(sum('cal')) + ' kcal';
+  };
+  $('hist-more').addEventListener('click', () => { histShown += PAGE; drawHist(true); });
+  $('hist-less').addEventListener('click', () => { drawHist(); $('hist-head').scrollIntoView({ block: 'center' }); });
+  $('hist-type').addEventListener('change', drawHist); $('hist-q').addEventListener('input', drawHist); drawHist();
+
+  /* ---- charts ---- */
+  const C = { teal: 'var(--teal)', olive: 'var(--olive)', acc: 'var(--accent)', muted: 'var(--muted)', grid: 'var(--line)' };
+  const place = (box, tip, ev) => { const b = box.getBoundingClientRect(); tip.style.left = Math.max(0, Math.min(ev.clientX - b.left + 8, b.width - tip.offsetWidth)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; };
+  const legendItem = (c, t, h) => { const s = el('span'); const i = el('i', 'sw'); i.style.background = c; if (h) { i.style.height = h; i.style.borderRadius = '2px'; } s.append(i, t); return s; };
+  const axes = (svg, x, y, W, Ht, m, yFmt, xTicks, xFmt) => {
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', C.grid).style('stroke-dasharray', '2 4');
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').style('fill', C.muted).style('font-size', '11px').text(yFmt);
+    if (xTicks) svg.append('g').selectAll('text').data(xTicks).join('text').attr('x', x).attr('y', Ht - 8).attr('text-anchor', 'middle').style('fill', C.muted).style('font-size', '11px').text(xFmt);
+  };
+  const dt = (s) => new Date(dnum(s) * 864e5);
+  const tipOn = (box) => { const t = el('div', 'tip'); t.hidden = true; box.append(t); return t; };
+
+  const drawWeekly = () => {
+    const box = $('weekly'); box.replaceChildren(); const weekly = inWeeks(); if (!weekly.length) { box.append(el('p', 'muted', 'Nothing in the chosen dates.')); return; }
+    const W = Math.max(260, box.clientWidth || 300), Ht = 260, m = { t: 22, r: 8, b: 30, l: 32 };
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', Ht).attr('role', 'img').attr('aria-label', 'Running kilometres per week. Teal bars are more than 15 percent above the previous four-week average. The line on a bar is the plan target.');
+    const x = d3.scaleBand().domain(weekly.map((r) => r.start)).range([m.l, W - m.r]).padding(0.25);
+    const top = d3.max(weekly, (r) => Math.max(r.actual || 0, r.target || 0)) || 10;
+    const y = d3.scaleLinear().domain([0, top * 1.08]).nice().range([Ht - m.b, m.t]);
+    axes(svg, null, y, W, Ht, m, (d) => d);
+    const step = Math.ceil(weekly.length / Math.max(2, Math.floor((W - m.l) / 56)));
+    svg.append('g').selectAll('text').data(weekly.filter((_, i) => i % step === 0)).join('text').attr('x', (r) => x(r.start) + x.bandwidth() / 2).attr('y', Ht - 8).attr('text-anchor', 'middle').style('fill', C.muted).style('font-size', '11px').text((r) => r.label);
+    const tip = tipOn(box);
+    const show = (ev, r) => { tip.hidden = false; tip.textContent = 'Week of ' + r.label + ': ' + (r.actual == null ? 'not yet run' : r.actual + ' km') + (r.avg4 != null && r.actual != null ? ' · 4-week avg ' + r.avg4 + ' km' : '') + (r.target != null ? ' · plan ' + r.target + ' km (week ' + r.week + ', ' + r.phase + ')' : ''); place(box, tip, ev); };
+    const hide = () => { tip.hidden = true; };
+    const g = svg.append('g');
+    g.selectAll('rect').data(weekly.filter((r) => r.actual)).join('rect').attr('x', (r) => x(r.start)).attr('width', x.bandwidth()).attr('y', (r) => y(r.actual)).attr('height', (r) => y(0) - y(r.actual)).attr('rx', 3).style('fill', (r) => (r.spike ? C.teal : C.olive)).on('pointermove', show).on('pointerdown', show).on('pointerleave', hide);
+    g.selectAll('path.sp').data(weekly.filter((r) => r.spike && r.actual)).join('path').attr('d', (r) => { const cx = x(r.start) + x.bandwidth() / 2, cy = y(r.actual) - 5; return 'M' + (cx - 4) + ',' + cy + 'L' + (cx + 4) + ',' + cy + 'L' + cx + ',' + (cy - 7) + 'Z'; }).style('fill', C.teal);
+    g.selectAll('line.t').data(weekly.filter((r) => r.target != null)).join('line').attr('x1', (r) => x(r.start) - 2).attr('x2', (r) => x(r.start) + x.bandwidth() + 2).attr('y1', (r) => y(r.target)).attr('y2', (r) => y(r.target)).attr('stroke-width', 3).style('stroke', C.acc).on('pointermove', show).on('pointerdown', show).on('pointerleave', hide);
+    const n = weekly.filter((r) => r.spike).length, lg = el('div', 'legend');
+    lg.append(legendItem(C.teal, n + (n === 1 ? ' week' : ' weeks') + ' more than 15% above the 4-week rolling average'), legendItem(C.acc, 'Plan target', '3px')); box.append(lg);
+  };
+
+  const ez = range(dd.paces.easy), gm = String(dd.targets.marathon_b || '').match(/(\d+):(\d+):(\d+)/);
+  const goal = gm ? { pace_s: (+gm[1] * 3600 + +gm[2] * 60 + +gm[3]) / 42.195, label: gm[1] + ':' + gm[2] + ' marathon goal pace · ' + fp((+gm[1] * 3600 + +gm[2] * 60 + +gm[3]) / 42.195) + '/km' } : null;
+  const drawPace = () => {
+    const box = $('pace'); box.replaceChildren(); const runs = inRuns(); if (!runs.length) { box.append(el('p', 'muted', 'No runs in the chosen dates.')); return; }
+    const W = Math.max(260, box.clientWidth || 300), Ht = 260, m = { t: 14, r: 26, b: 28, l: 38 };
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', Ht).attr('role', 'img').attr('aria-label', 'Pace in minutes per km for each run with a five-run average and the marathon goal pace');
+    const x = d3.scaleTime().domain(d3.extent(runs, (r) => dt(r.date))).range([m.l, W - m.r]);
+    const lo = d3.min(runs, (r) => r.pace_s), hi = d3.max(runs, (r) => r.pace_s);
+    const slow = Math.max(hi, ez ? ez[1] : hi, goal ? goal.pace_s : hi), fast = Math.min(lo, ez ? ez[0] : lo, goal ? goal.pace_s : lo);
+    const y = d3.scaleLinear().domain([slow + 15, fast - 15]).nice().range([Ht - m.b, m.t]);
+    if (ez) svg.append('rect').attr('x', m.l).attr('width', W - m.l - m.r).attr('y', y(ez[0])).attr('height', Math.max(0, y(ez[1]) - y(ez[0]))).style('fill', C.olive).style('opacity', 0.14);
+    axes(svg, x, y, W, Ht, m, fp, x.ticks(Math.max(2, Math.floor(W / 110))), d3.utcFormat('%-d %b'));
+    const avg = runs.map((r, i) => { const s = runs.slice(Math.max(0, i - 4), i + 1); return { r, v: s.reduce((t, q) => t + q.pace_s, 0) / s.length }; });
+    svg.append('path').datum(runs).attr('fill', 'none').attr('stroke-width', 1.5).style('stroke', C.teal).attr('d', d3.line().x((r) => x(dt(r.date))).y((r) => y(r.pace_s)));
+    svg.append('path').datum(avg).attr('fill', 'none').attr('stroke-width', 3).attr('stroke-linejoin', 'round').style('stroke', C.acc).attr('d', d3.line().curve(d3.curveMonotoneX).x((p) => x(dt(p.r.date))).y((p) => y(p.v)));
+    if (goal) { svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(goal.pace_s)).attr('y2', y(goal.pace_s)).style('stroke', C.muted).style('stroke-dasharray', '5 4'); svg.append('text').attr('x', W - m.r - 4).attr('y', y(goal.pace_s) - 5).attr('text-anchor', 'end').style('fill', C.muted).style('font-size', '11px').text(goal.label); }
+    const tip = tipOn(box);
+    const show = (ev, r) => { tip.hidden = false; tip.textContent = fmtDate(r.date) + ' · ' + r1(r.km) + ' km · ' + fp(r.pace_s) + ' /km' + (r.treadmill ? ' (treadmill)' : ''); place(box, tip, ev); };
+    svg.append('g').selectAll('circle').data(runs).join('circle').attr('cx', (r) => x(dt(r.date))).attr('cy', (r) => y(r.pace_s)).attr('r', 3.5).attr('stroke-width', 1.5).style('stroke', C.teal).style('fill', (r) => (r.treadmill ? 'var(--panel)' : C.teal)).on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; });
+    const lg = el('div', 'legend'); lg.append(legendItem(C.teal, 'Run pace'), legendItem(C.acc, '5-run average')); if (ez) lg.append(legendItem(C.olive, 'Easy zone ' + dd.paces.easy + ' /km')); box.append(lg);
+  };
+
+  const VO2ALL = DATA.vo2.filter((r) => r.vo2_max != null);
+  const drawVo2 = () => {
+    const vo2 = inRange(VO2ALL);
+    if (vo2.length) {
+      const f = vo2[0], l = vo2[vo2.length - 1], ch = r1(l.vo2_max - f.vo2_max);
+      $('vo2-label').textContent = 'Latest value in the chosen dates, ' + fmtDate(l.date); $('vo2-latest').textContent = String(l.vo2_max); $('vo2-change').textContent = (ch > 0 ? '+' : '') + ch + ' since ' + fmtDate(f.date);
+    } else { $('vo2-label').textContent = 'No VO2 max in the chosen dates.'; $('vo2-latest').textContent = 'n/a'; $('vo2-change').textContent = ''; }
+    const box = $('vo2'); box.replaceChildren(); if (vo2.length < 2) return;
+    const W = Math.max(240, box.clientWidth || 300), Ht = 200, m = { t: 12, r: 28, b: 30, l: 40 };
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', Ht).attr('role', 'img').attr('aria-label', 'VO2 max over the chosen dates');
+    const x = d3.scaleTime().domain(d3.extent(vo2, (r) => dt(r.date))).range([m.l, W - m.r]);
+    const e = d3.extent(vo2, (r) => r.vo2_max), y = d3.scaleLinear().domain([e[0] - 0.5, e[1] + 0.5]).nice().range([Ht - m.b, m.t]);
+    axes(svg, x, y, W, Ht, m, (d) => d, x.ticks(Math.max(2, Math.floor(W / 110))), d3.utcFormat('%-d %b'));
+    svg.append('path').datum(vo2).attr('fill', 'none').attr('stroke-width', 2.5).style('stroke', C.teal).attr('d', d3.line().x((r) => x(dt(r.date))).y((r) => y(r.vo2_max)));
+    const tip = tipOn(box), bis = d3.bisector((r) => dt(r.date)).center;
+    const show = (ev) => { const bx = box.getBoundingClientRect(), r = vo2[bis(vo2, x.invert(ev.clientX - bx.left))]; tip.hidden = false; tip.textContent = fmtDate(r.date) + ' · VO2 max ' + r.vo2_max; place(box, tip, ev); };
+    svg.append('rect').attr('x', m.l).attr('y', 0).attr('width', W - m.l - m.r).attr('height', Ht - m.b).style('fill', 'transparent').on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; });
+  };
+
+  const drawAll = () => { if (!window.d3) return; drawWeekly(); drawPace(); drawVo2(); };
+  drawAll();
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawAll, 150); });
+  window.addEventListener('load', drawAll);
+
+  /* ---- date range picker ---- */
+  const LABELS = { d7: 'Last 7 days', d30: 'Last 30 days', d90: 'Last 90 days', month: 'This month', ytd: 'Year to date', all: 'All dates' };
+  const presetRange = (k) => { const t = gen, n = dnum(t); if (k === 'd7') return [dstr(n - 6), t]; if (k === 'd30') return [dstr(n - 29), t]; if (k === 'd90') return [dstr(n - 89), t]; if (k === 'month') return [t.slice(0, 8) + '01', t]; if (k === 'ytd') return [t.slice(0, 5) + '01-01', t]; return ['', '']; };
+  const nice = (s, yr) => { const d = new Date(dnum(s) * 864e5); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + (yr ? ' ' + s.slice(0, 4) : ''); };
+  const rtext = (key, from, to) => { if (key && key !== 'custom') return LABELS[key] || 'All dates'; if (!from && !to) return 'All dates'; if (from === to) return nice(from, true); return nice(from, from.slice(0, 4) !== to.slice(0, 4)) + ' to ' + nice(to, true); };
+  const DP = { a: null, b: null, hover: null, key: 'all', view: null };
+  const months = () => (window.innerWidth >= 820 ? 2 : 1);
+  const addM = (s, k) => { let y = +s.slice(0, 4), m = +s.slice(5, 7) - 1 + k; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1) + '-01'; };
+  const showEnd = (end) => { DP.view = addM((end || gen).slice(0, 8) + '01', 1 - months()); };
+  const markPresets = () => document.querySelectorAll('[data-preset]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-preset') === DP.key));
+  const drawSel = () => { $('dp-sel').textContent = DP.a && !DP.b ? nice(DP.a, true) + ' to … (pick an end date)' : rtext(DP.key, DP.a, DP.b); };
+  const drawCal = () => {
+    const box = $('dp-cal'); box.replaceChildren();
+    const n = months(), today = viewerToday(); if (!DP.view) showEnd(DP.b);
+    const wrap = el('div', 'dp-months');
+    const paint = () => {
+      const end = DP.b || DP.hover, lo = DP.a && end ? (DP.a < end ? DP.a : end) : null, hi = DP.a && end ? (DP.a < end ? end : DP.a) : null;
+      box.querySelectorAll('.dp-day').forEach((b) => { const d = b.getAttribute('data-d'), isEnd = d === DP.a || d === DP.b; b.className = 'dp-day' + (b.getAttribute('data-out') ? ' out' : '') + (d === today ? ' today' : '') + (lo && d > lo && d < hi ? ' in' : '') + (isEnd ? ' end' : ''); b.setAttribute('aria-pressed', isEnd ? 'true' : 'false'); });
+    };
+    const pick = (d) => { if (!DP.a || DP.b) { DP.a = d; DP.b = null; } else if (d < DP.a) { DP.b = DP.a; DP.a = d; } else DP.b = d; DP.key = 'custom'; DP.hover = null; redraw(); };
+    for (let i = 0; i < n; i++) {
+      const first = addM(DP.view, i), y = +first.slice(0, 4), m = +first.slice(5, 7);
+      const days = new Date(Date.UTC(y, m, 0)).getUTCDate(), off = (new Date(dnum(first) * 864e5).getUTCDay() + 6) % 7;
+      const mb = el('div', 'dp-month'), head = el('div', 'dp-mh'); head.append(el('span', null, MONL[m - 1] + ' ' + y));
+      if (i === 0) { const pb = el('button', 'dp-nav prev', '‹'); pb.type = 'button'; pb.setAttribute('aria-label', 'Previous month'); pb.addEventListener('click', () => { DP.view = addM(DP.view, -1); drawCal(); }); head.append(pb); }
+      if (i === n - 1) { const nb = el('button', 'dp-nav next', '›'); nb.type = 'button'; nb.setAttribute('aria-label', 'Next month'); nb.addEventListener('click', () => { DP.view = addM(DP.view, 1); drawCal(); }); head.append(nb); }
+      const grid = el('div', 'dp-grid'); grid.setAttribute('aria-label', MONL[m - 1] + ' ' + y);
+      ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].forEach((t) => grid.append(el('div', 'dp-dow', t)));
+      const cells = Math.ceil((off + days) / 7) * 7, start = dnum(first) - off;
+      for (let k = 0; k < cells; k++) {
+        const d = dstr(start + k), b = el('button', 'dp-day', String(+d.slice(8, 10))); b.type = 'button'; b.setAttribute('data-d', d); b.setAttribute('aria-label', nice(d, true)); if (d.slice(0, 7) !== first.slice(0, 7)) b.setAttribute('data-out', '1');
+        b.addEventListener('click', () => pick(d)); b.addEventListener('pointerenter', () => { if (DP.a && !DP.b) { DP.hover = d; paint(); } });
+        grid.append(b);
+      }
+      mb.append(head, grid); wrap.append(mb);
+    }
+    box.append(wrap); paint();
+  };
+  const redraw = () => { markPresets(); drawCal(); drawSel(); };
+  const openDp = () => { DP.key = RANGE.key; DP.a = RANGE.from || null; DP.b = RANGE.to || null; DP.hover = null; showEnd(DP.b); $('dp-pop').hidden = false; $('dp-btn').setAttribute('aria-expanded', 'true'); redraw(); };
+  const closeDp = (focus) => { if ($('dp-pop').hidden) return; $('dp-pop').hidden = true; $('dp-btn').setAttribute('aria-expanded', 'false'); if (focus) $('dp-btn').focus(); };
+  $('dp-btn').addEventListener('click', () => { if ($('dp-pop').hidden) openDp(); else closeDp(); });
+  document.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => { const k = b.getAttribute('data-preset'), r = presetRange(k); DP.key = k; DP.a = r[0] || null; DP.b = r[1] || null; DP.hover = null; showEnd(DP.b); redraw(); }));
+  $('dp-clear').addEventListener('click', () => { DP.a = null; DP.b = null; DP.hover = null; DP.key = 'all'; redraw(); });
+  $('dp-apply').addEventListener('click', () => {
+    if (DP.a && !DP.b) DP.b = DP.a;
+    let key = DP.key, from = DP.a || '', to = DP.b || '';
+    if (key !== 'custom') { const r = presetRange(key); from = r[0]; to = r[1]; }
+    if (!from && !to) key = 'all';
+    RANGE.key = key; RANGE.from = from; RANGE.to = to;
+    $('dp-label').textContent = rtext(key, from, to);
+    drawKpis(); drawHist(); drawAll(); closeDp(true);
+  });
+  document.addEventListener('pointerdown', (e) => { if (!$('dp').contains(e.target)) closeDp(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDp(true); });
+})();
+</script>
+<script>
+(() => {
+  const FR = JSON.parse(document.getElementById('fr-data').textContent);
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const dnum = (s) => { const p = String(s).slice(0, 10).split('-').map(Number); return Date.UTC(p[0], p[1] - 1, p[2]); };
+  const nice = (s) => { const d = new Date(dnum(s)); return d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+  const gbp = (v) => '£' + Number(v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const total = (FR.raised || 0) + (FR.offline || 0);
+  const withGA = total + (FR.gift_aid || 0);
+
+  /* ---- hero ---- */
+  $('fr-eyebrow').textContent = 'In aid of ' + FR.charity.name;
+  $('fr-title').textContent = FR.title;
+  $('fr-meta').textContent = FR.event + ' · ' + nice(FR.event_date) + ' · Figures from JustGiving, updated ' + nice(FR.updated);
+  $('fr-donate').href = FR.page_url;
+
+  /* ---- tiles ---- */
+  const kpi = (label, value, note, hot, extra) => {
+    const k = el('div', 'kpi' + (hot ? ' hot' : ''));
+    const kl = el('div', 'kl'); kl.append(el('span', null, label));
+    k.append(kl, el('div', 'kv', value));
+    if (extra) k.append(extra);
+    k.append(el('p', 'kf', note));
+    $('fr-kpis').append(k);
+  };
+  let bar = null, raisedNote = FR.offline ? 'Online and offline, before Gift Aid' : 'Donated online, before Gift Aid';
+  if (FR.target) {
+    const pct = Math.round(100 * total / FR.target);
+    bar = el('div', 'bar'); const i = el('i'); i.style.width = Math.min(100, pct) + '%'; i.style.background = 'var(--accent-ink)'; bar.append(i); bar.setAttribute('aria-hidden', 'true');
+    raisedNote = pct + '% of the ' + gbp(FR.target) + ' target';
+  }
+  kpi('Raised', gbp(total), raisedNote, true, bar);
+  kpi('With Gift Aid', gbp(withGA), '+ ' + gbp(FR.gift_aid) + ' Gift Aid');
+  kpi('Donations', String(FR.donations || 0), (FR.donations === 1 ? 'supporter' : 'supporters') + ' so far');
+  kpi('Average donation', FR.donations ? gbp(total / FR.donations) : 'n/a', 'Before Gift Aid');
+
+  /* ---- story ---- */
+  const st = $('fr-story'); let ul = null;
+  (FR.story || []).forEach((b) => {
+    if (b.t !== 'li') ul = null;
+    if (b.t === 'h') st.append(el('h3', null, b.x));
+    else if (b.t === 'li') { if (!ul) { ul = el('ul'); st.append(ul); } ul.append(el('li', null, b.x)); }
+    else if (b.t === 'link') { const p = el('p', null, b.x + ' '); const a = el('a', null, b.label || b.url); a.href = b.url; a.target = '_blank'; a.rel = 'noopener'; p.append(a); st.append(p); }
+    else st.append(el('p', null, b.x));
+  });
+
+  /* ---- charity ---- */
+  const ch = $('fr-charity');
+  ch.append(el('p', 'fr-cname', FR.charity.name), el('p', 'muted', 'Registered charity ' + FR.charity.rcn));
+  if (FR.charity.url) { const p = el('p'); const a = el('a', null, FR.charity.url.replace(/^https?:\/\/(www\.)?/, '')); a.href = FR.charity.url; a.target = '_blank'; a.rel = 'noopener'; p.append(a); ch.append(p); }
+  ch.append(el('p', 'muted', 'Donations go straight to the charity through JustGiving.'));
+  const d2 = el('a', 'donate', 'Donate on JustGiving'); d2.href = FR.page_url; d2.target = '_blank'; d2.rel = 'noopener'; ch.append(d2);
+
+  /* ---- history table ---- */
+  const H = (FR.history || []).slice().sort((a, b) => (a.date < b.date ? -1 : 1)).map((h) => ({ date: h.date, v: (h.raised || 0) + (h.offline || 0), ga: h.gift_aid || 0, n: h.donations }));
+  const tb = $('fr-table');
+  H.slice().reverse().forEach((h) => { const tr = tb.insertRow(); [[nice(h.date), ''], [gbp(h.v), 'num'], [gbp(h.ga), 'num'], [h.n == null ? 'n/a' : String(h.n), 'num']].forEach(([t, c]) => { const td = tr.insertCell(); td.textContent = t; if (c) td.className = c; }); });
+  $('fr-toggle').addEventListener('click', () => { const w = $('fr-table-wrap'), open = w.hidden; w.hidden = !open; $('fr-toggle').setAttribute('aria-expanded', String(open)); $('fr-toggle').textContent = open ? 'Hide the data' : 'Show the data'; });
+
+  /* ---- chart ---- */
+  const drawChart = () => {
+    const box = $('fr-chart'); if ($('tab-fundraising').hidden) return; box.replaceChildren();
+    if (H.length < 2 || !window.d3) { box.append(el('p', 'muted fr-empty', H.length ? 'The chart fills in as daily snapshots are added. First snapshot: ' + gbp(H[0].v) + ' on ' + nice(H[0].date) + '.' : 'No snapshots yet.')); return; }
+    const W = Math.max(260, box.clientWidth || 300), Ht = 240, m = { t: 16, r: 16, b: 28, l: 52 };
+    const svg = d3.select(box).append('svg').attr('width', W).attr('height', Ht).attr('role', 'img').attr('aria-label', 'Amount raised at each daily snapshot' + (FR.target ? ', with the target line' : ''));
+    const x = d3.scaleTime().domain(d3.extent(H, (h) => new Date(dnum(h.date)))).range([m.l, W - m.r]);
+    const top = Math.max(d3.max(H, (h) => h.v), FR.target || 0) * 1.1 || 10;
+    const y = d3.scaleLinear().domain([0, top]).nice().range([Ht - m.b, m.t]);
+    svg.append('g').selectAll('line').data(y.ticks(4)).join('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y).attr('y2', y).style('stroke', 'var(--line)').style('stroke-dasharray', '2 4');
+    svg.append('g').selectAll('text').data(y.ticks(4)).join('text').attr('x', m.l - 6).attr('y', (d) => y(d) + 4).attr('text-anchor', 'end').style('fill', 'var(--muted)').style('font-size', '11px').text((d) => '£' + d.toLocaleString('en-GB'));
+    svg.append('g').selectAll('text').data(x.ticks(Math.max(2, Math.floor(W / 110)))).join('text').attr('x', x).attr('y', Ht - 8).attr('text-anchor', 'middle').style('fill', 'var(--muted)').style('font-size', '11px').text(d3.utcFormat('%-d %b'));
+    const X = (h) => x(new Date(dnum(h.date)));
+    svg.append('path').datum(H).attr('d', d3.area().curve(d3.curveStepAfter).x(X).y0(y(0)).y1((h) => y(h.v))).style('fill', 'var(--accent)').style('opacity', 0.15);
+    svg.append('path').datum(H).attr('fill', 'none').attr('stroke-width', 2.5).style('stroke', 'var(--accent)').attr('d', d3.line().curve(d3.curveStepAfter).x(X).y((h) => y(h.v)));
+    if (FR.target) { svg.append('line').attr('x1', m.l).attr('x2', W - m.r).attr('y1', y(FR.target)).attr('y2', y(FR.target)).style('stroke', 'var(--muted)').style('stroke-dasharray', '5 4'); svg.append('text').attr('x', W - m.r - 4).attr('y', y(FR.target) - 5).attr('text-anchor', 'end').style('fill', 'var(--muted)').style('font-size', '11px').text('Target ' + gbp(FR.target)); }
+    const tip = el('div', 'tip'); tip.hidden = true; box.append(tip);
+    const show = (ev, h) => { tip.hidden = false; tip.textContent = nice(h.date) + ' · ' + gbp(h.v) + (h.n != null ? ' · ' + h.n + ' donations' : ''); const b = box.getBoundingClientRect(); tip.style.left = Math.max(0, Math.min(ev.clientX - b.left + 8, b.width - tip.offsetWidth)) + 'px'; tip.style.top = Math.max(0, ev.clientY - b.top - 34) + 'px'; };
+    svg.append('g').selectAll('circle').data(H).join('circle').attr('cx', X).attr('cy', (h) => y(h.v)).attr('r', 4).style('fill', 'var(--accent)').on('pointermove', show).on('pointerdown', show).on('pointerleave', () => { tip.hidden = true; });
+  };
+  let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(drawChart, 150); });
+  window.addEventListener('load', drawChart);
+
+  /* ---- tabs ---- */
+  const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+  const showTab = (name, focus) => {
+    tabs.forEach((t) => { const on = t.getAttribute('data-tab') === name; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; $('tab-' + t.getAttribute('data-tab')).hidden = !on; if (on && focus) t.focus(); });
+    $('dp').hidden = name !== 'training';
+    try { history.replaceState(null, '', name === 'training' ? location.pathname + location.search : '#' + name); } catch (e) { /* ignore */ }
+    window.dispatchEvent(new Event('resize'));
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => showTab(t.getAttribute('data-tab')));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault(); const n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; showTab(n.getAttribute('data-tab'), true);
+    });
+  });
+  let start = 'training'; try { if (location.hash === '#fundraising') start = 'fundraising'; } catch (e) { /* ignore */ }
+  if (start !== 'training') showTab(start);
+})();
+</script>
+
+</body></html>
