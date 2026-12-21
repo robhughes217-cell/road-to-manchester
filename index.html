@@ -232,9 +232,9 @@ input[type=search] { flex: 1 1 180px; }
     </div>
   </section>
 
-  <section class="card">
-    <h2>The block</h2>
-    <div class="scroll"><table><thead><tr><th class="num">Wk</th><th>Starts</th><th>Phase</th><th>Key sessions</th><th class="num">Plan km</th><th class="num">Actual km</th></tr></thead><tbody id="block"></tbody></table></div>
+  <section class="row">
+    <div class="card"><h2>Pace zones</h2><table><thead><tr><th>Zone</th><th class="num">min/km</th></tr></thead><tbody id="zones"></tbody></table></div>
+    <div class="card"><h2>Personal bests</h2><div class="scroll"><table><thead><tr><th>Distance</th><th class="num">Time</th><th>Date</th><th>Note</th></tr></thead><tbody id="pbs"></tbody></table></div></div>
   </section>
 
   <section class="card">
@@ -248,11 +248,6 @@ input[type=search] { flex: 1 1 180px; }
     <div class="scroll"><table>
       <thead><tr id="hist-head"></tr></thead><tbody id="hist"></tbody></table></div>
     <div class="more"><button type="button" class="btn" id="hist-more" hidden>Show more</button><button type="button" class="btn" id="hist-less" hidden>Show less</button></div>
-  </section>
-
-  <section class="row">
-    <div class="card"><h2>Pace zones</h2><table><thead><tr><th>Zone</th><th class="num">min/km</th></tr></thead><tbody id="zones"></tbody></table></div>
-    <div class="card"><h2>Personal bests</h2><div class="scroll"><table><thead><tr><th>Distance</th><th class="num">Time</th><th>Date</th><th>Note</th></tr></thead><tbody id="pbs"></tbody></table></div></div>
   </section>
   </div>
 
@@ -483,7 +478,6 @@ input[type=search] { flex: 1 1 180px; }
   /* ---- tables ---- */
   const cmp = [['5K', '5k', dd.targets['5k_test']], ['10K', '10k', null], ['Half marathon', 'half_marathon', dd.targets.half_marathon], ['Marathon', 'marathon', dd.targets.marathon_b + (dd.targets.marathon_a ? ' (A goal ' + dd.targets.marathon_a + ')' : '')]];
   cmp.forEach(([d, k, t]) => { const tr = $('pred').insertRow(); const p = DATA.predictions[k === '5k' ? '5K' : k === '10k' ? '10K' : k]; cell(tr, d); cell(tr, p && p.time, 'num'); cell(tr, dd.pbs[k] && dd.pbs[k].time, 'num'); cell(tr, t); });
-  plan.forEach((p) => { const w = weekly.find((x) => x.start === monday(p.start)); const tr = $('block').insertRow(); if (p.week === wk.week) tr.className = 'cur'; cell(tr, p.week, 'num'); cell(tr, p.start); cell(tr, p.phase); cell(tr, (p.key_sessions || []).join('; ')); cell(tr, p.target_km, 'num'); cell(tr, w && w.actual != null && w.start <= todayM ? w.actual : null, 'num'); });
   const zl = { easy: 'Easy', steady: 'Steady', marathon: 'Marathon pace', threshold: 'Threshold', '10k': '10K pace', '5k': '5K pace', intervals: 'Intervals', strides: 'Strides' };
   Object.keys(zl).filter((k) => dd.paces[k]).forEach((k) => { const tr = $('zones').insertRow(); cell(tr, zl[k]); cell(tr, dd.paces[k], 'num'); });
   const pl = { '5k': '5K', '10k': '10K', half_marathon: 'Half marathon', marathon: 'Marathon' };
